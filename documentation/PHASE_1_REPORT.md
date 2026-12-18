@@ -1,0 +1,86 @@
+# Phase 1 Completion Report — Everroot
+
+## 1. Summary of What Was Implemented
+
+Phase 1 delivers a runnable, modular Godot 4 prototype establishing the isometric rendering and spatial foundation for Everroot:
+
+- **Isometric Coordinate System (`IsoCoordinates`)**: Implemented `grid_to_screen()`, `screen_to_grid()`, `grid_to_world()`, `world_to_grid()`, `get_tile_center()`, `world_to_tile()`, `get_tile_diamond()`, and `screen_input_to_grid_direction()` using `64x32` logical tile dimensions and supporting positive, negative, zero, and fractional coordinates.
+- **Isometric Terrain Prototype (`TerrainRenderer`)**: Built a 20x20 (`[-10, 9] x [-10, 9]`) diamond-shaped terrain grid rendered in a single cached `CanvasItem` draw pass with 4 grass variants, 2 dirt variants, 2 stone variants, subtle per-tile tint modulation, and a south-facing 2.5D soil island rim.
+- **Depth Sorting (`DepthSorter`)**: Implemented ground-contact anchor sorting via deterministic child ordering (`move_child()`), supporting custom `get_sort_anchor()` positions on the player's feet, tree trunk bases, and rock bases without fixed `z_index` hacks.
+- **Player Prototype (`PrototypePlayer`)**: Created an original 8-direction pixel-art explorer spritesheet (`32x44` per frame, 8 directions) with visible head/hood, torso, belt, pack, and grounded boots; implemented 8-direction screen-space movement mapped cleanly into isometric grid space plus `Shift` running.
+- **Camera System (`CameraController`)**: Implemented an independent `Camera2D` with frame-rate-independent follow smoothing and clamped mouse-wheel zoom (`0.5x` to `3.0x` in `0.25x` steps).
+- **Environment Objects (`PrototypeObject`)**: Created Small/Medium/Large trees (`48x68`, `68x94`, `92x124`) with pixel-snapped wind sway and Small/Large mossy rocks (`34x28`, `56x46`), each with ground shadows, `GroundAnchor` markers, and controlled variation.
+- **Debug & Diagnostic Systems**: Built `DebugOverlay` (`F1`), `DebugGrid` (`F2`), and `SortDiagnostics` (`F3`) on separated layers.
+
+## 2. Files Created
+
+- Configuration & Resources:
+  - `project.godot`
+  - `scripts/core/world_config.gd`
+  - `resources/default_world_config.tres`
+- Core, Camera, & UI:
+  - `scripts/core/game_manager.gd`
+  - `scripts/camera/camera_controller.gd`
+  - `scripts/ui/debug_overlay.gd`
+  - `scenes/main/main.tscn`
+  - `scenes/ui/debug_overlay.tscn`
+- World, Terrain, & Sorting:
+  - `scripts/world/iso_coordinates.gd`
+  - `scripts/world/terrain_renderer.gd`
+  - `scripts/world/debug_grid.gd`
+  - `scripts/world/depth_sorter.gd`
+  - `scripts/world/sort_diagnostics.gd`
+  - `scripts/world/prototype_world.gd`
+  - `scenes/world/prototype_world.tscn`
+- Player & Environment Objects:
+  - `scripts/player/prototype_player.gd`
+  - `scripts/objects/prototype_object.gd`
+  - `scenes/player/prototype_player.tscn`
+  - `scenes/objects/tree.tscn`
+  - `scenes/objects/rock.tscn`
+- Assets & Shaders:
+  - `assets/terrain/grass_0.png` .. `grass_3.png`, `dirt_0.png`, `dirt_1.png`, `stone_0.png`, `stone_1.png`, `island_rim.png`
+  - `assets/vegetation/tree_small.png`, `tree_medium.png`, `tree_large.png`
+  - `assets/environment/rock_small.png`, `rock_large.png`, `shadow_ellipse.png`
+  - `assets/characters/player_sheet.png`
+  - `shaders/foliage_sway.gdshader`
+- Tests & Documentation:
+  - `tests/test_iso_coordinates.gd`
+  - `tests/test_phase1_systems.gd`
+  - `tests/run_tests.gd`
+  - `documentation/ARCHITECTURE.md`
+  - `documentation/DEVELOPMENT_ROADMAP.md`
+  - `documentation/PHASE_1_REPORT.md`
+
+## 3. Key Technical Decisions
+
+1. **Top-Corner Origin Convention for Tiles**: Integer tile `(tx, ty)` spans `[tx, tx+1) x [ty, ty+1)`, placing its center at `(tx + 0.5, ty + 0.5)`. This makes `world_to_tile()` a clean `floor()` operation and keeps `grid_to_screen(0, 0) == (0, 0)`.
+2. **Single-Pass Cached Terrain Draw**: Rather than spawning 400 individual `Sprite2D` nodes, `TerrainRenderer` computes layout once and caches draw commands in `_draw()`, keeping Phase 1 lightweight and cleanly decoupled from future chunked `TileMapLayer` terrain.
+3. **Explicit `move_child()` Depth Sorter**: Instead of opaque engine `y_sort_enabled`, `DepthSorter` explicitly orders children with deterministic `(y, x, instance_id)` tie-breaking and exposes live rank/anchor data to `DebugOverlay` and `SortDiagnostics`.
+4. **Screen-Input Foreshortening Compensation**: `IsoCoordinates.screen_input_to_grid_direction()` accounts for the 2:1 tile aspect ratio so `W/A/S/D` move cleanly along screen cardinals while `W+D`, `S+D`, `S+A`, `W+A` align with the isometric tile axes at uniform logical ground speed.
+5. **Pixel-Snapped Foliage Sway**: `foliage_sway.gdshader` rounds displacement to integer texel centers so Nearest filtering never blurs sprite pixels.
+
+## 4. Tests Performed & Results
+
+| Verification | Method | Result |
+|---|---|---|
+| Headless asset import & startup check | `godot --headless --import` & `--quit-after 3` | Passed (0 errors) |
+| Isometric coordinate unit tests (Test A, B) | `TestIsoCoordinates` (origin, positive, negative, diagonal, round-trip, tile center, screen input) | **46 / 46 Passed** |
+| Phase 1 system integration tests (Test C–G) | `TestPhase1Systems` (8-dir movement, Shift run, behind/in-front sorting, height/anchor checks, camera follow & zoom) | **44 / 44 Passed** |
+| Graphical playtest & visual inspection (Test H, I, J) | Live OpenGL window via `graphical_playtest.gd` capturing `640x360` screenshots at `0.5x`, `1.0x`, `2.0x` zoom, behind/front tree sorting, and `F3` diagnostics | Passed; verified crisp Nearest pixels, accurate sorting, and fixed HUD |
+
+Note on test environment: The installed engine on this workstation is `Godot 4.8.stable.arch_linux`, and automated tests were executed using `godot --headless` and a live graphical SceneTree driver (`graphical_playtest.gd`). In the single-frame automated screenshot captures (`< 1s` runtime), Godot's 1-second rolling FPS counter reports `1–2` due to short capture window; interactive runtime maintains full frame rate.
+
+## 5. Known Issues & Remaining Limitations
+
+- **No Collision Blocking Yet**: By design (to keep Phase 1 free of premature physics and allow unhindered depth-sorting tests), the player can walk through tree trunks and rocks.
+- **No Canopy Occlusion Reveal**: When standing directly behind a large tree canopy, the player is hidden behind the foliage rather than revealed with a dither/fade mask.
+- **Flat Single-Elevation Ground**: All tiles currently reside at `elevation = 0.0`; multi-level cliffs/ramps are deferred to later phases.
+- **Single-Point Sort Keys**: Suitable for trees, rocks, and characters; multi-tile wide structures (walls/buildings) will require segmented or extent-based sorting in Phase 4.
+
+## 6. Recommended Phase 2 Tasks
+
+1. Migrate static prototype terrain to a chunk-ready `TileMapLayer` / procedural chunk manager using `IsoCoordinates`.
+2. Add lightweight trunk/rock ground footprint collision (sliding circle/capsule collision without heavy rigidbody overhead).
+3. Add an occlusion reveal shader/dither when the player stands behind tall tree canopies.
+4. Expand player placeholder animations (walk cycle frames per direction) and surface-aware footstep dust particles.

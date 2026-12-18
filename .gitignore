@@ -1,0 +1,18 @@
+# Godot 4 cache & local editor files
+.godot/
+*.translation
+
+# Builds & exports
+build/
+exports/
+*.apk
+*.exe
+*.pck
+*.zip
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.tmp

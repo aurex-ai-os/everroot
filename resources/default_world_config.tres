@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WorldConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/world_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
+tile_size = Vector2(64, 32)
+grid_min = Vector2i(-10, -10)
+grid_max = Vector2i(9, 9)
+player_walk_speed = 3.2
+player_run_speed = 5.6
+camera_follow_smoothing = 8.0
+camera_min_zoom = 0.5
+camera_max_zoom = 3.0
+camera_zoom_step = 0.25
+camera_zoom_smoothing = 12.0

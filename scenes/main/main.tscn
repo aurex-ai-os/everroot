@@ -1,0 +1,40 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/game_manager.gd" id="1_gm"]
+[ext_resource type="PackedScene" path="res://scenes/world/prototype_world.tscn" id="2_world"]
+[ext_resource type="Script" path="res://scripts/camera/camera_controller.gd" id="3_cam"]
+[ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="4_ui"]
+[ext_resource type="Shader" path="res://shaders/warm_atmosphere.gdshader" id="5_atmo"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_atmo"]
+shader = ExtResource("5_atmo")
+shader_parameter/shadow_tint = Color(0.14, 0.16, 0.18, 1)
+shader_parameter/highlight_tint = Color(1.06, 1.01, 0.86, 1)
+shader_parameter/sun_wash_strength = 0.14
+shader_parameter/contrast = 1.00
+shader_parameter/saturation = 1.06
+shader_parameter/shadow_lift = 0.045
+shader_parameter/vignette_strength = 0.25
+shader_parameter/vignette_softness = 0.54
+
+[node name="Main" type="Node"]
+script = ExtResource("1_gm")
+
+[node name="PrototypeWorld" parent="." instance=ExtResource("2_world")]
+
+[node name="CameraController" type="Camera2D" parent="."]
+script = ExtResource("3_cam")
+
+[node name="AtmosphereLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="ColorGradeRect" type="ColorRect" parent="AtmosphereLayer"]
+material = SubResource("ShaderMaterial_atmo")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DebugOverlay" parent="." instance=ExtResource("4_ui")]

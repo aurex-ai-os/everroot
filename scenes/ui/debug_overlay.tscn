@@ -1,0 +1,62 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/debug_overlay.gd" id="1_overlay"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.0666667, 0.0862745, 0.0784314, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.352941, 0.486275, 0.368627, 0.75)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="DebugOverlay" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_overlay")
+
+[node name="RootMargin" type="MarginContainer" parent="."]
+offset_right = 215.0
+offset_bottom = 96.0
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+
+[node name="TelemetryPanel" type="PanelContainer" parent="RootMargin"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Padding" type="MarginContainer" parent="RootMargin/TelemetryPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 4
+
+[node name="TelemetryLabel" type="Label" parent="RootMargin/TelemetryPanel/Padding"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.898039, 0.933333, 0.858824, 1)
+theme_override_constants/line_spacing = 1
+theme_override_font_sizes/font_size = 9
+text = "Initializing telemetry..."
+
+[node name="ControlsMargin" type="MarginContainer" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -22.0
+offset_right = 430.0
+grow_vertical = 0
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_bottom = 4
+
+[node name="ControlsLabel" type="Label" parent="ControlsMargin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.764706, 0.827451, 0.72549, 0.88)
+theme_override_colors/font_shadow_color = Color(0.0392157, 0.0509804, 0.0470588, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 8
+text = "WASD/Arrows: Move  |  Shift: Run  |  Wheel: Zoom  |  F1: Debug  |  F2: Grid  |  F3: Sort"
