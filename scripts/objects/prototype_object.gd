@@ -197,17 +197,18 @@ func _apply_visual_variant() -> void:
 					resolved_id = "ancient_moss_tree"
 
 		var spec: Dictionary = VEGETATION_SPECS[resolved_id]
-		var tex := load(spec["path"] as String) as Texture2D
-		_sprite.texture = tex
+		var diff_path: String = spec["path"] as String
+		var norm_path: String = diff_path.trim_suffix(".png") + "_n.png"
+		var ctex := _build_canvas_texture(diff_path, norm_path)
+		_sprite.texture = ctex
 
 		var base_offset: Vector2 = spec["offset"] as Vector2
-		if flip_horizontal and tex != null:
-			base_offset.x = -(float(tex.get_width()) + base_offset.x)
+		if flip_horizontal and ctex != null:
+			base_offset.x = -(float(ctex.get_width()) + base_offset.x)
 		_sprite.offset = base_offset
 
-		var base_shadow_scale: Vector2 = spec["shadow_scale"] as Vector2
-		_shadow.scale = base_shadow_scale * visual_scale
-		_shadow.position = spec["shadow_pos"] as Vector2
+		# Per-node GroundShadow hidden; GroundShadows pass renders all directional shadows on ground plane
+		_shadow.visible = false
 
 		if _sprite.material is ShaderMaterial:
 			var mat := _sprite.material.duplicate() as ShaderMaterial
@@ -217,12 +218,46 @@ func _apply_visual_variant() -> void:
 	else:
 		match size_variant:
 			SizeVariant.SMALL, SizeVariant.MEDIUM:
-				_sprite.texture = load("res://assets/environment/rock_small.png") as Texture2D
+				_sprite.texture = _build_canvas_texture(
+					"res://assets/environment/rock_small.png",
+					"res://assets/environment/rock_small_n.png"
+				)
 				_sprite.offset = Vector2(-17.0, -23.0)
-				_shadow.scale = Vector2(0.62 * visual_scale, 0.52 * visual_scale)
-				_shadow.position = Vector2(2.0, 1.5)
 			SizeVariant.LARGE:
-				_sprite.texture = load("res://assets/environment/rock_large.png") as Texture2D
+				_sprite.texture = _build_canvas_texture(
+					"res://assets/environment/rock_large.png",
+					"res://assets/environment/rock_large_n.png"
+				)
 				_sprite.offset = Vector2(-28.0, -38.0)
-				_shadow.scale = Vector2(1.08 * visual_scale, 0.88 * visual_scale)
-				_shadow.position = Vector2(4.0, 2.5)
+		_shadow.visible = false
+
+
+## Returns ground-plane directional shadow scale and down-right offset for GroundShadows.
+func get_shadow_spec() -> Dictionary:
+	if category == Category.TREE:
+		var resolved_id: String = vegetation_id
+		if resolved_id.is_empty() or not VEGETATION_SPECS.has(resolved_id):
+			match size_variant:
+				SizeVariant.SMALL:
+					resolved_id = "sapling"
+				SizeVariant.MEDIUM:
+					resolved_id = "oak_medium"
+				SizeVariant.LARGE:
+					resolved_id = "ancient_moss_tree"
+		var spec: Dictionary = VEGETATION_SPECS[resolved_id]
+		return {
+			"scale": (spec["shadow_scale"] as Vector2) * visual_scale,
+			"offset": spec["shadow_pos"] as Vector2,
+		}
+	if size_variant == SizeVariant.LARGE:
+		return {"scale": Vector2(1.12, 0.88) * visual_scale, "offset": Vector2(5.0, 3.0)}
+	return {"scale": Vector2(0.64, 0.52) * visual_scale, "offset": Vector2(3.0, 2.0)}
+
+
+func _build_canvas_texture(diff_path: String, norm_path: String) -> CanvasTexture:
+	var ctex := CanvasTexture.new()
+	ctex.diffuse_texture = load(diff_path) as Texture2D
+	if ResourceLoader.exists(norm_path):
+		ctex.normal_texture = load(norm_path) as Texture2D
+	ctex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return ctex

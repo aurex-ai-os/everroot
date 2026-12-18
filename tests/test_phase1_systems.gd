@@ -29,6 +29,7 @@ func run_all(tree: SceneTree) -> bool:
 	_test_object_heights_and_anchors(sorter)
 	_test_camera_follow_and_zoom(player, camera)
 	_test_debug_grid_default_off_and_toggle(world)
+	_test_organic_island_landmarks_and_lighting(world, player, sorter)
 
 	main.queue_free()
 	print("[TestPhase1Systems] Passed: %d | Failed: %d" % [passed, failed])
@@ -157,3 +158,26 @@ func _test_debug_grid_default_off_and_toggle(world: PrototypeWorld) -> void:
 	_assert_true(turned_on and world.is_grid_visible(), "F2 toggle turns debug grid ON")
 	var turned_off: bool = world.toggle_grid()
 	_assert_true((not turned_off) and (not world.is_grid_visible()), "F2 toggle turns debug grid OFF")
+
+
+func _test_organic_island_landmarks_and_lighting(
+	world: PrototypeWorld,
+	player: PrototypePlayer,
+	sorter: DepthSorter
+) -> void:
+	_assert_true(IslandLayout.is_island_tile(Vector2i(0, 0)), "island center is solid")
+	_assert_true(not IslandLayout.is_island_tile(Vector2i(-7, 7)), "carved SW cove is outside island")
+	_assert_true(not IslandLayout.is_island_tile(Vector2i(10, 10)), "outer corner is outside island")
+
+	var landmarks: int = 0
+	for child in sorter.get_children():
+		if child is LandmarkLight:
+			landmarks += 1
+			var lm := child as LandmarkLight
+			_assert_true(lm.get_node_or_null("GlowLight") is PointLight2D, "landmark has PointLight2D")
+	_assert_true(landmarks >= 3, "shrine and path lanterns present")
+
+	var player_sprite := player.get_node("VisualSprite") as Sprite2D
+	_assert_true(player_sprite.texture is CanvasTexture and (player_sprite.texture as CanvasTexture).normal_texture != null, "player has normal-mapped CanvasTexture")
+	_assert_true(world.get_node_or_null("GroundLayer/GroundShadows") is GroundShadows, "GroundShadows pass present")
+	_assert_true(world.get_node_or_null("SunLight") is DirectionalLight2D, "DirectionalLight2D present")

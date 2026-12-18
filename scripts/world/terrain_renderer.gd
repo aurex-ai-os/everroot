@@ -1,47 +1,33 @@
 class_name TerrainRenderer
 extends Node2D
-## Phase 1 static isometric terrain prototype renderer.
+## Phase 1 hand-painted isometric cube terrain & micro-detail decal renderer.
 ##
-## Draws a diamond-shaped isometric grid of pre-generated pixel-art tiles and
-## deterministic ground-detail decals in a single cached CanvasItem pass.
-## Kept intentionally independent from future TileMapLayer production systems.
+## Uses CanvasTexture (diffuse + normal_texture with Nearest filtering) so Godot
+## DirectionalLight2D and PointLight2D illuminate cube faces and stones at 60 FPS in
+## a single cached draw pass, independent of future TileMapLayer streaming.
 
 enum TileKind {
-	GRASS_0,
-	GRASS_1,
-	GRASS_2,
-	GRASS_3,
-	DIRT_0,
-	DIRT_1,
-	STONE_0,
-	STONE_1,
+	GRASS_LIGHT,
+	GRASS_MEDIUM,
+	GRASS_DARK,
+	GRASS_WILDFLOWER_WHITE,
+	GRASS_DANDELION,
+	GRASS_CLOVER,
+	GRASS_MOSSY,
+	DIRT_PACKED,
+	DIRT_LIGHT,
+	DIRT_DARK,
+	DIRT_PEBBLES,
+	DIRT_EDGE_A,
+	DIRT_EDGE_B,
+	STONE_COBBLE,
+	STONE_MOSSY,
+	STONE_FLAGSTONE,
+	STONE_EDGE_GRASS,
 }
-
-const MAIN_PATH_POINTS: Array[Vector2] = [
-	Vector2(-7.2, -3.6),
-	Vector2(-5.2, -2.4),
-	Vector2(-3.1, -1.2),
-	Vector2(-1.2, -0.3),
-	Vector2(0.5, 0.5),
-	Vector2(1.5, 2.2),
-	Vector2(2.8, 4.3),
-	Vector2(4.5, 6.2),
-	Vector2(6.3, 7.1),
-]
-
-const SPUR_PATH_POINTS: Array[Vector2] = [
-	Vector2(-6.6, 4.4),
-	Vector2(-4.7, 3.2),
-	Vector2(-2.7, 1.8),
-	Vector2(-1.0, 1.0),
-	Vector2(0.5, 0.5),
-]
 
 var _tile_textures: Dictionary = {}
 var _decal_textures: Dictionary = {}
-var _rim_texture: Texture2D
-var _grid_min: Vector2i = Vector2i(-10, -10)
-var _grid_max: Vector2i = Vector2i(9, 9)
 var _tile_size: Vector2 = IsoCoordinates.DEFAULT_TILE_SIZE
 var _tiles: Array[Dictionary] = []
 var _decals: Array[Dictionary] = []
@@ -51,58 +37,79 @@ func _ready() -> void:
 	_load_textures()
 
 
+func _make_canvas_tex(base_path: String) -> CanvasTexture:
+	var ctex := CanvasTexture.new()
+	ctex.diffuse_texture = load(base_path + ".png") as Texture2D
+	ctex.normal_texture = load(base_path + "_n.png") as Texture2D
+	ctex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	return ctex
+
+
 func _load_textures() -> void:
 	if not _tile_textures.is_empty():
 		return
 	_tile_textures = {
-		TileKind.GRASS_0: load("res://assets/terrain/grass_0.png") as Texture2D,
-		TileKind.GRASS_1: load("res://assets/terrain/grass_1.png") as Texture2D,
-		TileKind.GRASS_2: load("res://assets/terrain/grass_2.png") as Texture2D,
-		TileKind.GRASS_3: load("res://assets/terrain/grass_3.png") as Texture2D,
-		TileKind.DIRT_0: load("res://assets/terrain/dirt_0.png") as Texture2D,
-		TileKind.DIRT_1: load("res://assets/terrain/dirt_1.png") as Texture2D,
-		TileKind.STONE_0: load("res://assets/terrain/stone_0.png") as Texture2D,
-		TileKind.STONE_1: load("res://assets/terrain/stone_1.png") as Texture2D,
+		TileKind.GRASS_LIGHT: _make_canvas_tex("res://assets/terrain/grass_light"),
+		TileKind.GRASS_MEDIUM: _make_canvas_tex("res://assets/terrain/grass_medium"),
+		TileKind.GRASS_DARK: _make_canvas_tex("res://assets/terrain/grass_dark"),
+		TileKind.GRASS_WILDFLOWER_WHITE: _make_canvas_tex("res://assets/terrain/grass_wildflower_white"),
+		TileKind.GRASS_DANDELION: _make_canvas_tex("res://assets/terrain/grass_dandelion"),
+		TileKind.GRASS_CLOVER: _make_canvas_tex("res://assets/terrain/grass_clover"),
+		TileKind.GRASS_MOSSY: _make_canvas_tex("res://assets/terrain/grass_mossy"),
+		TileKind.DIRT_PACKED: _make_canvas_tex("res://assets/terrain/dirt_packed"),
+		TileKind.DIRT_LIGHT: _make_canvas_tex("res://assets/terrain/dirt_light"),
+		TileKind.DIRT_DARK: _make_canvas_tex("res://assets/terrain/dirt_dark"),
+		TileKind.DIRT_PEBBLES: _make_canvas_tex("res://assets/terrain/dirt_pebbles"),
+		TileKind.DIRT_EDGE_A: _make_canvas_tex("res://assets/terrain/dirt_edge_grass_a"),
+		TileKind.DIRT_EDGE_B: _make_canvas_tex("res://assets/terrain/dirt_edge_grass_b"),
+		TileKind.STONE_COBBLE: _make_canvas_tex("res://assets/terrain/stone_cobble"),
+		TileKind.STONE_MOSSY: _make_canvas_tex("res://assets/terrain/stone_mossy"),
+		TileKind.STONE_FLAGSTONE: _make_canvas_tex("res://assets/terrain/stone_flagstone"),
+		TileKind.STONE_EDGE_GRASS: _make_canvas_tex("res://assets/terrain/stone_edge_grass"),
 	}
 	_decal_textures = {
 		"tuft_0": load("res://assets/terrain/decal_grass_tuft_0.png") as Texture2D,
 		"tuft_1": load("res://assets/terrain/decal_grass_tuft_1.png") as Texture2D,
+		"pebbles_0": load("res://assets/terrain/decal_pebbles_0.png") as Texture2D,
+		"pebbles_1": load("res://assets/terrain/decal_pebbles_1.png") as Texture2D,
 		"clover": load("res://assets/terrain/decal_clover.png") as Texture2D,
+		"mushrooms": load("res://assets/terrain/decal_mushrooms.png") as Texture2D,
 		"fern": load("res://assets/terrain/decal_fern.png") as Texture2D,
+		"leaves": load("res://assets/terrain/decal_leaves.png") as Texture2D,
 		"flower_cream": load("res://assets/terrain/decal_flower_cream.png") as Texture2D,
 		"flower_gold": load("res://assets/terrain/decal_flower_gold.png") as Texture2D,
-		"leaves": load("res://assets/terrain/decal_leaves.png") as Texture2D,
-		"pebbles": load("res://assets/terrain/decal_pebbles.png") as Texture2D,
-		"patch_grass_light": load("res://assets/terrain/decal_patch_grass_light.png") as Texture2D,
-		"patch_grass_dark": load("res://assets/terrain/decal_patch_grass_dark.png") as Texture2D,
-		"patch_dirt_light": load("res://assets/terrain/decal_patch_dirt_light.png") as Texture2D,
-		"patch_dirt_dark": load("res://assets/terrain/decal_patch_dirt_dark.png") as Texture2D,
 	}
-	_rim_texture = load("res://assets/terrain/island_rim.png") as Texture2D
 
 
-## Generates deterministic terrain and ground decoration data once, then caches a redraw.
+## Generates deterministic organic island tiles and micro-detail decals, then caches draw commands.
 func generate_terrain(
-	grid_min: Vector2i,
-	grid_max: Vector2i,
+	_grid_min: Vector2i,
+	_grid_max: Vector2i,
 	tile_size: Vector2,
 	avoid_grid_positions: Array[Vector2] = []
 ) -> void:
 	_load_textures()
-	_grid_min = grid_min
-	_grid_max = grid_max
 	_tile_size = tile_size
 	_tiles.clear()
 	_decals.clear()
 
-	var kind_map: Dictionary = {}
+	var base_kind_map: Dictionary = {}
 
-	# Generate tiles in back-to-front isometric order so outer cliff rims layer cleanly.
-	for y in range(_grid_min.y, _grid_max.y + 1):
-		for x in range(_grid_min.x, _grid_max.x + 1):
+	# First pass: classify core material per organic island tile
+	for y in range(IslandLayout.SCAN_MIN.y, IslandLayout.SCAN_MAX.y + 1):
+		for x in range(IslandLayout.SCAN_MIN.x, IslandLayout.SCAN_MAX.x + 1):
 			var coords := Vector2i(x, y)
-			var kind: int = _pick_tile_kind(coords)
-			kind_map[coords] = kind
+			if not IslandLayout.is_island_tile(coords):
+				continue
+			base_kind_map[coords] = _pick_base_tile_kind(coords)
+
+	# Second pass: apply directional dirt/stone-to-grass border transitions and sort back-to-front
+	for y in range(IslandLayout.SCAN_MIN.y, IslandLayout.SCAN_MAX.y + 1):
+		for x in range(IslandLayout.SCAN_MIN.x, IslandLayout.SCAN_MAX.x + 1):
+			var coords := Vector2i(x, y)
+			if not base_kind_map.has(coords):
+				continue
+			var kind: int = _apply_transition_variant(coords, int(base_kind_map[coords]), base_kind_map)
 			var tint: Color = _pick_tile_tint(coords)
 			var draw_origin: Vector2 = IsoCoordinates.grid_to_screen(Vector2(coords), _tile_size)
 			draw_origin.x -= _tile_size.x * 0.5
@@ -113,21 +120,15 @@ func generate_terrain(
 				"pos": draw_origin,
 			})
 
-	_populate_ground_decals(kind_map, avoid_grid_positions)
+	_populate_micro_decals(base_kind_map, avoid_grid_positions)
 	queue_redraw()
 
 
 func _draw() -> void:
 	for tile in _tiles:
 		var tex: Texture2D = _tile_textures.get(tile["kind"])
-		var pos: Vector2 = tile["pos"]
-		var tint: Color = tile["tint"]
-
-		# Each tile texture is a 64x64 isometric cube (top 64x32 + 32px vertical side faces).
-		# Back-to-front draw order naturally occludes hidden interior side walls while
-		# preserving full material-matched cube faces along every exposed edge.
 		if tex != null:
-			draw_texture(tex, pos, tint)
+			draw_texture(tex, tile["pos"], tile["tint"])
 
 	for decal in _decals:
 		var decal_tex: Texture2D = decal["tex"]
@@ -135,90 +136,50 @@ func _draw() -> void:
 			draw_texture(decal_tex, decal["pos"], decal["tint"])
 
 
-func _populate_ground_decals(kind_map: Dictionary, avoid_grid_positions: Array[Vector2]) -> void:
-	# First pass: sparse irregular color patches across interior tiles (breaks tile uniformity)
-	for tile in _tiles:
-		var coords: Vector2i = tile["coords"]
-		if coords.x <= _grid_min.x or coords.x >= _grid_max.x or coords.y <= _grid_min.y or coords.y >= _grid_max.y:
-			continue
-		var kind: int = tile["kind"]
-		var patch_roll: float = _hash2(coords.x, coords.y, 401)
-		var px_off: float = lerpf(0.15, 0.85, _hash2(coords.x, coords.y, 419))
-		var py_off: float = lerpf(0.15, 0.85, _hash2(coords.x, coords.y, 433))
-		var patch_key: String = ""
-
-		if kind == TileKind.DIRT_0 or kind == TileKind.DIRT_1:
-			if patch_roll < 0.22:
-				patch_key = "patch_dirt_light" if patch_roll < 0.11 else "patch_dirt_dark"
-		elif kind != TileKind.STONE_0 and kind != TileKind.STONE_1:
-			# Only place grass patches away from dirt/stone borders so patches don't spill onto paths
-			var near_other: bool = (
-				_has_neighbor_kind(kind_map, coords, TileKind.DIRT_0)
-				or _has_neighbor_kind(kind_map, coords, TileKind.DIRT_1)
-				or _has_neighbor_kind(kind_map, coords, TileKind.STONE_0)
-				or _has_neighbor_kind(kind_map, coords, TileKind.STONE_1)
-			)
-			if not near_other and patch_roll < 0.26:
-				patch_key = "patch_grass_light" if patch_roll < 0.13 else "patch_grass_dark"
-
-		if not patch_key.is_empty():
-			var ptex: Texture2D = _decal_textures.get(patch_key)
-			if ptex != null:
-				var pworld: Vector2 = IsoCoordinates.grid_to_screen(Vector2(coords) + Vector2(px_off, py_off), _tile_size)
-				_decals.append({
-					"tex": ptex,
-					"pos": (pworld - Vector2(ptex.get_width() * 0.5, ptex.get_height() * 0.5)).round(),
-					"tint": Color(1.0, 1.0, 1.0, 0.72),
-				})
-
-	# Second pass: crisp foreground ground details (tufts, flowers, ferns, leaves, pebbles)
+func _populate_micro_decals(kind_map: Dictionary, avoid_grid_positions: Array[Vector2]) -> void:
 	for tile in _tiles:
 		var coords: Vector2i = tile["coords"]
 		var kind: int = tile["kind"]
 		var roll: float = _hash2(coords.x, coords.y, 509)
-		var rx: float = lerpf(0.24, 0.76, _hash2(coords.x, coords.y, 613))
-		var ry: float = lerpf(0.24, 0.76, _hash2(coords.x, coords.y, 719))
+		var rx: float = lerpf(0.22, 0.78, _hash2(coords.x, coords.y, 613))
+		var ry: float = lerpf(0.22, 0.78, _hash2(coords.x, coords.y, 719))
 		var grid_pt := Vector2(float(coords.x) + rx, float(coords.y) + ry)
 
-		# Keep decorations clear of tree trunks and boulder bases
 		var blocked := false
 		for occupied in avoid_grid_positions:
-			if grid_pt.distance_to(occupied) < 0.72:
+			if grid_pt.distance_to(occupied) < 0.70:
 				blocked = true
 				break
 		if blocked:
 			continue
 
 		var decal_key: String = ""
-		var decal_tint := Color.WHITE
-
-		if kind == TileKind.DIRT_0 or kind == TileKind.DIRT_1:
-			if roll < 0.16:
-				decal_key = "pebbles"
-			elif roll < 0.24:
+		if _is_dirt(kind):
+			if roll < 0.18:
+				decal_key = "pebbles_0" if roll < 0.09 else "pebbles_1"
+			elif roll < 0.28:
 				decal_key = "leaves"
-		elif kind == TileKind.STONE_0 or kind == TileKind.STONE_1:
-			if roll < 0.14:
-				decal_key = "pebbles"
-			elif kind == TileKind.STONE_1 and roll < 0.24:
+		elif _is_stone(kind):
+			if roll < 0.15:
+				decal_key = "pebbles_1"
+			elif roll < 0.26:
 				decal_key = "clover"
 		else:
-			# Grass tiles: varied deterministic ground vegetation without overcrowding
-			var borders_dirt: bool = _has_neighbor_kind(kind_map, coords, TileKind.DIRT_0) or _has_neighbor_kind(kind_map, coords, TileKind.DIRT_1)
-			if borders_dirt and roll < 0.28:
-				decal_key = "tuft_0" if roll < 0.16 else "tuft_1"
-			elif roll < 0.16:
-				decal_key = "tuft_0" if roll < 0.09 else "tuft_1"
-			elif roll < 0.23:
+			# Break up every empty grass tile organically with rich varied micro-details
+			if roll < 0.20:
+				decal_key = "tuft_0" if roll < 0.10 else "tuft_1"
+			elif roll < 0.30:
 				decal_key = "clover"
-			elif roll < 0.29:
+			elif roll < 0.38:
 				decal_key = "fern"
-			elif roll < 0.35:
-				decal_key = "flower_cream" if roll < 0.32 else "flower_gold"
-			elif kind == TileKind.GRASS_1 and roll < 0.42:
+			elif roll < 0.45:
+				decal_key = "flower_cream" if roll < 0.41 else "flower_gold"
+			elif roll < 0.51:
+				decal_key = "mushrooms"
+			elif roll < 0.58:
 				decal_key = "leaves"
-			elif roll < 0.40:
-				decal_key = "leaves"
+			elif roll < 0.63:
+				decal_key = "pebbles_0"
 
 		if decal_key.is_empty():
 			continue
@@ -228,67 +189,94 @@ func _populate_ground_decals(kind_map: Dictionary, avoid_grid_positions: Array[V
 			continue
 
 		var world_pt: Vector2 = IsoCoordinates.grid_to_screen(grid_pt, _tile_size)
-		var draw_pos := world_pt - Vector2(tex.get_width() * 0.5, tex.get_height() * 0.78)
+		var draw_pos := (world_pt - Vector2(tex.get_width() * 0.5, tex.get_height() * 0.78)).round()
 		_decals.append({
 			"tex": tex,
-			"pos": draw_pos.round(),
-			"tint": decal_tint,
+			"pos": draw_pos,
+			"tint": Color.WHITE,
 		})
 
 
-func _has_neighbor_kind(kind_map: Dictionary, coords: Vector2i, target_kind: int) -> bool:
-	for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		if kind_map.get(coords + offset, -1) == target_kind:
-			return true
-	return false
+func _apply_transition_variant(coords: Vector2i, kind: int, kind_map: Dictionary) -> int:
+	if _is_dirt(kind):
+		var grass_nw: bool = _is_grass(int(kind_map.get(coords + Vector2i(-1, 0), -1)))
+		var grass_ne: bool = _is_grass(int(kind_map.get(coords + Vector2i(0, -1), -1)))
+		if grass_nw and not grass_ne and _hash2(coords.x, coords.y, 811) < 0.65:
+			return TileKind.DIRT_EDGE_A
+		if grass_ne and not grass_nw and _hash2(coords.x, coords.y, 821) < 0.65:
+			return TileKind.DIRT_EDGE_B
+	elif _is_stone(kind):
+		var grass_nw_s: bool = _is_grass(int(kind_map.get(coords + Vector2i(-1, 0), -1)))
+		if grass_nw_s and _hash2(coords.x, coords.y, 839) < 0.55:
+			return TileKind.STONE_EDGE_GRASS
+	return kind
 
 
-func _pick_tile_kind(coords: Vector2i) -> int:
+func _pick_base_tile_kind(coords: Vector2i) -> int:
 	var h: float = _hash2(coords.x, coords.y, 73)
 	var fx: float = float(coords.x)
 	var fy: float = float(coords.y)
 	var p := Vector2(fx, fy)
 
-	# Central organic campsite clearing around (0.5, 0.5)
-	var angle_center: float = atan2(fy - 0.5, fx - 0.5)
-	var clearing_rad: float = 1.75 + 0.30 * sin(angle_center * 3.0 + 0.4)
-	if p.distance_to(Vector2(0.5, 0.5)) < clearing_rad:
-		return TileKind.DIRT_0 if h < 0.6 else TileKind.DIRT_1
+	# Central stone plaza around the Crystal Shrine at (0.0, -0.5)
+	if p.distance_to(Vector2(0.0, -0.3)) < 1.95:
+		if h < 0.35:
+			return TileKind.STONE_FLAGSTONE
+		if h < 0.65:
+			return TileKind.STONE_MOSSY
+		return TileKind.STONE_COBBLE
 
-	# Organic, connected winding dirt paths across the island
-	var main_d: float = _distance_to_polyline(p, MAIN_PATH_POINTS)
-	var spur_d: float = _distance_to_polyline(p, SPUR_PATH_POINTS)
-	var path_wobble: float = 0.14 * sin(fx * 0.9 - fy * 0.7)
-	if minf(main_d, spur_d) < (0.86 + path_wobble):
-		return TileKind.DIRT_0 if h < 0.58 else TileKind.DIRT_1
+	# Organic winding dirt trails leading from the central plaza
+	var main_d: float = _distance_to_polyline(p, IslandLayout.MAIN_PATH_POINTS)
+	var spur_d: float = _distance_to_polyline(p, IslandLayout.SPUR_PATH_POINTS)
+	var wobble: float = 0.14 * sin(fx * 0.9 - fy * 0.7)
+	if minf(main_d, spur_d) < (0.88 + wobble):
+		if h < 0.45:
+			return TileKind.DIRT_PACKED
+		if h < 0.72:
+			return TileKind.DIRT_LIGHT
+		if h < 0.88:
+			return TileKind.DIRT_PEBBLES
+		return TileKind.DIRT_DARK
 
-	# Organic stone outcrops in north-west and east
-	var nw_angle: float = atan2(fy + 5.0, fx + 5.5)
-	if p.distance_to(Vector2(-5.5, -5.0)) < (2.15 + 0.35 * sin(nw_angle * 3.0)):
-		return TileKind.STONE_1 if h < 0.48 else TileKind.STONE_0
+	# Stone outcrops in north-west cove and eastern promontory
+	if p.distance_to(Vector2(-4.8, -4.5)) < 1.85:
+		return TileKind.STONE_MOSSY if h < 0.52 else TileKind.STONE_FLAGSTONE
+	if p.distance_to(Vector2(7.6, 0.8)) < 1.95:
+		return TileKind.STONE_COBBLE if h < 0.50 else TileKind.STONE_MOSSY
 
-	var e_angle: float = atan2(fy + 3.5, fx - 5.2)
-	if p.distance_to(Vector2(5.2, -3.5)) < (1.85 + 0.30 * cos(e_angle * 3.0)):
-		return TileKind.STONE_0 if h < 0.55 else TileKind.STONE_1
-
-	# Irregular natural meadow grass patches (no checkerboard)
+	# Rich natural grass variations in organic clusters
 	var macro: float = sin(fx * 0.38 + cos(fy * 0.32)) * 0.65 + cos(fy * 0.42 - fx * 0.25) * 0.35
-	var patch_val: float = macro + (h - 0.5) * 0.55
-	if patch_val < -0.32:
-		return TileKind.GRASS_1
-	if patch_val > 0.34:
-		return TileKind.GRASS_2
-	if h > 0.76:
-		return TileKind.GRASS_3
-	return TileKind.GRASS_0
+	var patch: float = macro + (h - 0.5) * 0.55
+	if patch < -0.34:
+		return TileKind.GRASS_DARK if h < 0.6 else TileKind.GRASS_MOSSY
+	if patch > 0.34:
+		return TileKind.GRASS_LIGHT
+	if h > 0.86:
+		return TileKind.GRASS_WILDFLOWER_WHITE
+	if h > 0.74:
+		return TileKind.GRASS_DANDELION
+	if h > 0.60:
+		return TileKind.GRASS_CLOVER
+	return TileKind.GRASS_MEDIUM
+
+
+func _is_grass(kind: int) -> bool:
+	return kind >= TileKind.GRASS_LIGHT and kind <= TileKind.GRASS_MOSSY
+
+
+func _is_dirt(kind: int) -> bool:
+	return kind >= TileKind.DIRT_PACKED and kind <= TileKind.DIRT_EDGE_B
+
+
+func _is_stone(kind: int) -> bool:
+	return kind >= TileKind.STONE_COBBLE and kind <= TileKind.STONE_EDGE_GRASS
 
 
 func _distance_to_polyline(point: Vector2, polyline: Array[Vector2]) -> float:
 	var best: float = 9999.0
 	for i in range(polyline.size() - 1):
-		var seg_a: Vector2 = polyline[i]
-		var seg_b: Vector2 = polyline[i + 1]
-		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(point, seg_a, seg_b)
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(point, polyline[i], polyline[i + 1])
 		best = minf(best, point.distance_to(closest))
 	return best
 

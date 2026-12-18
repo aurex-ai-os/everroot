@@ -19,10 +19,12 @@ Everroot combines a pastel hand-painted pixel-art diorama aesthetic with crisp `
 - **Shared Isometric Coordinate Engine (`IsoCoordinates`)**
   - Clean `64x32` 2:1 isometric projection (`grid_to_screen`, `screen_to_grid`, `grid_to_world`, `world_to_grid`, `get_tile_center`, `world_to_tile`, `get_tile_diamond`, `screen_input_to_grid_direction`).
   - Full support for positive, negative, zero, and fractional coordinates with floating-point round-trip accuracy.
-- **Pastel Painted 2.5D Terrain & Sculpted Rim (`TerrainRenderer`)**
-  - Single-pass cached `CanvasItem` diamond terrain (`20x20` prototype island covering `[-10, 9] x [-10, 9]`).
-  - Pastel meadow grass variations with clovers and wildflowers, warm terracotta paths, rounded river cobblestones, and a scalloped overhanging grass cliff rim.
-  - Intentionally decoupled from future chunked `TileMapLayer` production terrain.
+- **Cohesive Hand-Painted 2.5D Terrain & Organic Island (`IslandLayout`, `TerrainRenderer`)**
+  - Organic carved floating island silhouette with stepped coves and headlands (replacing a plain square grid).
+  - Beveled `64x64` isometric cube/slab tiles harmonized with the painted trees: 7 grass variants (light, medium, dark, white wildflowers, dandelions, clover, mossy), 6 dirt/path variants (packed, dusty light, damp dark, pebbles, and grass transitions), 4 stone variants (worn cobble, mossy cobble, cracked flagstone, stone-to-grass edge), and rich micro-detail decals (tufts, pebbles, clovers, mushrooms, ferns, leaves).
+- **Normal-Mapped 3D Lighting & Cool Ground Shadows (`GroundShadows`, `LandmarkLight`)**
+  - `CanvasTexture` diffuse + `*_n.png` normal maps across terrain cubes, all 15 trees/bushes, rocks, landmarks, and the player illuminated by top-left `DirectionalLight2D`, cool `CanvasModulate` ambient, a central glowing **Cyan Crystal Shrine**, and warm **Amber Lantern Posts**.
+  - Dedicated `GroundShadows` ground-plane pass casting cool blue-teal diagonal shadows down-right beneath every prop and character cleanly onto neighboring ground tiles.
 - **Ground-Anchor Depth Sorting (`DepthSorter`)**
   - Deterministic child-order sorting (`move_child()`) based on each entity's ground-contact `GroundAnchor` (`global_position.y` with `x` and instance ID tie-breakers)—no arbitrary `z_index` hacks.
   - Separated rendering layers: `BackgroundLayer`, `GroundLayer`, `SortableEntities`, `ForegroundLayer`, `AtmosphereLayer`, and `DebugOverlay`.
@@ -110,9 +112,9 @@ godot --headless --path /path/to/everroot --import
 godot --headless --path /path/to/everroot --script tests/run_tests.gd
 ```
 
-Current suite coverage (**97 / 97 passing**):
+Current suite coverage (**107 / 107 passing**):
 - `TestIsoCoordinates` (**46 assertions**): origin, positive, negative, diagonal, round-trip, tile center, and 8-way screen-input projection tests.
-- `TestPhase1Systems` (**51 assertions**): 8-direction movement, running speed, behind/in-front tree depth sorting, object height & ground-anchor validation, camera follow/zoom clamping, and default grid visibility (`OFF`) + `F2` toggle.
+- `TestPhase1Systems` (**61 assertions**): 8-direction movement, running speed, behind/in-front tree depth sorting, object height & ground-anchor validation, camera follow/zoom clamping, default grid `OFF` + `F2` toggle, organic island coastline, shrine/lantern `PointLight2D` landmarks, `GroundShadows`, and normal-mapped `CanvasTexture` wiring.
 
 ---
 

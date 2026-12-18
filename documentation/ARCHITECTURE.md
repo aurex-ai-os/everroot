@@ -11,17 +11,23 @@ Phase 1 establishes the core spatial math, rendering layer separation, ground-an
 ```text
 Main (Node, GameManager)                       [scenes/main/main.tscn]
 ├── PrototypeWorld (Node2D, PrototypeWorld)    [scenes/world/prototype_world.tscn]
+│   ├── WorldAmbientModulate (CanvasModulate)
+│   ├── SunLight (DirectionalLight2D)
 │   ├── BackgroundLayer (Node2D)
 │   ├── GroundLayer (Node2D)
 │   │   ├── TerrainRenderer (Node2D, TerrainRenderer)
+│   │   ├── GroundShadows (Node2D, GroundShadows)
 │   │   └── DebugGrid (Node2D, DebugGrid)
 │   ├── SortableEntities (Node2D, DepthSorter)
 │   │   ├── PrototypePlayer (Node2D, PrototypePlayer) [scenes/player/prototype_player.tscn]
-│   │   ├── Tree instances (PrototypeObject)          [scenes/objects/tree.tscn]
+│   │   ├── CrystalShrine (Node2D, LandmarkLight)     [scenes/objects/shrine.tscn]
+│   │   ├── LanternPost instances (LandmarkLight)     [scenes/objects/lantern.tscn]
+│   │   ├── Tree/Vegetation instances (PrototypeObject) [scenes/objects/tree.tscn]
 │   │   └── Rock instances (PrototypeObject)          [scenes/objects/rock.tscn]
 │   └── ForegroundLayer (Node2D)
 │       └── SortDiagnostics (Node2D, SortDiagnostics)
 ├── CameraController (Camera2D, CameraController)
+├── AtmosphereLayer (CanvasLayer, layer 5)
 └── DebugOverlay (CanvasLayer, DebugOverlay)   [scenes/ui/debug_overlay.tscn]
 ```
 

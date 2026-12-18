@@ -1,10 +1,12 @@
 class_name PrototypeWorld
 extends Node2D
-## Coordinates the Phase 1 isometric test environment: terrain, debug grid,
-## depth-sorted player, and varied tree/rock object placements.
+## Coordinates the Phase 1 organic isometric island, terrain, directional lighting,
+## ground-plane shadows, depth-sorted player, landmarks, and vegetation/rock placements.
 
 const TREE_SCENE: PackedScene = preload("res://scenes/objects/tree.tscn")
 const ROCK_SCENE: PackedScene = preload("res://scenes/objects/rock.tscn")
+const SHRINE_SCENE: PackedScene = preload("res://scenes/objects/shrine.tscn")
+const LANTERN_SCENE: PackedScene = preload("res://scenes/objects/lantern.tscn")
 
 @export var config: WorldConfig
 
@@ -42,8 +44,10 @@ func _setup_terrain_and_grid() -> void:
 	for child in _depth_sorter.get_children():
 		if child is PrototypeObject:
 			occupied.append((child as PrototypeObject).grid_position)
-	_terrain_renderer.generate_terrain(config.grid_min, config.grid_max, config.tile_size, occupied)
-	_debug_grid.configure(config.grid_min, config.grid_max, config.tile_size)
+		elif child is LandmarkLight:
+			occupied.append((child as LandmarkLight).grid_position)
+	_terrain_renderer.generate_terrain(IslandLayout.SCAN_MIN, IslandLayout.SCAN_MAX, config.tile_size, occupied)
+	_debug_grid.configure(IslandLayout.SCAN_MIN, IslandLayout.SCAN_MAX, config.tile_size)
 	_debug_grid.visible = false
 
 
@@ -53,16 +57,32 @@ func _setup_player() -> void:
 	_player.tile_size = config.tile_size
 	_player.walk_speed = config.player_walk_speed
 	_player.run_speed = config.player_run_speed
-	_player.bounds_min = Vector2(config.grid_min) + Vector2(0.35, 0.35)
-	_player.bounds_max = Vector2(config.grid_max) + Vector2(0.65, 0.65)
-	_player.set_grid_position(Vector2(0.5, 0.5))
+	_player.bounds_min = Vector2(IslandLayout.SCAN_MIN) + Vector2(0.35, 0.35)
+	_player.bounds_max = Vector2(IslandLayout.SCAN_MAX) + Vector2(0.65, 0.65)
+	_player.restrict_to_island = true
+	_player.set_grid_position(Vector2(0.5, 1.4))
 	_last_player_tile = _player.get_current_tile()
 	_debug_grid.set_highlighted_tile(_last_player_tile)
 
 
 func _populate_environment_objects() -> void:
-	# Curated placements spanning all 15 vegetation types across positive and negative
-	# coordinates, with open corridors to test depth-sorting from every direction.
+	# Central focal landmark: glowing Cyan Crystal Shrine on the central stone plaza
+	var shrine := SHRINE_SCENE.instantiate() as LandmarkLight
+	_depth_sorter.add_child(shrine)
+	shrine.configure(Vector2(0.2, -0.3))
+
+	# Warm amber path lanterns guiding movement along winding dirt trails
+	var lantern_positions: Array[Vector2] = [
+		Vector2(-2.3, -1.2),
+		Vector2(4.2, 0.2),
+	]
+	for idx in range(lantern_positions.size()):
+		var lantern := LANTERN_SCENE.instantiate() as LandmarkLight
+		lantern.light_phase = float(idx) * 1.7
+		_depth_sorter.add_child(lantern)
+		lantern.configure(lantern_positions[idx])
+
+	# Curated placements across the organic carved island silhouette
 	var tree_specs: Array[Dictionary] = [
 		{"pos": Vector2(-1.6, -1.7), "size": PrototypeObject.SizeVariant.LARGE, "veg": "ancient_moss_tree", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
 		{"pos": Vector2(2.6, -0.8), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "birch_tree", "scale": 0.98, "flip": true, "tint": Color(0.99, 1.01, 0.98)},
@@ -71,18 +91,18 @@ func _populate_environment_objects() -> void:
 		{"pos": Vector2(-2.9, 1.2), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "blossom_tree", "scale": 1.00, "flip": false, "tint": Color(1.0, 0.99, 0.98)},
 		{"pos": Vector2(0.4, -3.4), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "spruce_dark", "scale": 0.96, "flip": true, "tint": Color(1.0, 1.01, 0.99)},
 		{"pos": Vector2(-4.4, -3.2), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "autumn_oak", "scale": 1.02, "flip": false, "tint": Color(1.0, 0.99, 0.96)},
-		{"pos": Vector2(-7.2, -7.4), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_tall", "scale": 1.04, "flip": false, "tint": Color(0.98, 1.0, 0.97)},
-		{"pos": Vector2(-7.8, -1.8), "size": PrototypeObject.SizeVariant.SMALL, "veg": "berry_bush", "scale": 0.98, "flip": false, "tint": Color(1.01, 1.0, 0.98)},
-		{"pos": Vector2(-6.5, 5.8), "size": PrototypeObject.SizeVariant.LARGE, "veg": "gnarled_mushroom_tree", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.98)},
-		{"pos": Vector2(-3.2, 6.9), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "oak_medium", "scale": 0.96, "flip": false, "tint": Color(1.0, 0.99, 0.96)},
-		{"pos": Vector2(5.4, -6.5), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_tall", "scale": 1.02, "flip": true, "tint": Color(0.98, 1.0, 0.97)},
-		{"pos": Vector2(7.3, -2.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "fern_clump", "scale": 1.00, "flip": true, "tint": Color(1.0, 1.01, 0.98)},
-		{"pos": Vector2(6.6, 5.4), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "autumn_oak", "scale": 1.00, "flip": true, "tint": Color(0.99, 1.0, 0.97)},
-		{"pos": Vector2(1.4, 6.8), "size": PrototypeObject.SizeVariant.SMALL, "veg": "leaf_bush", "scale": 0.96, "flip": false, "tint": Color(1.01, 1.0, 0.98)},
-		{"pos": Vector2(-2.2, -7.2), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "oak_medium", "scale": 1.00, "flip": true, "tint": Color(0.99, 1.01, 0.98)},
+		{"pos": Vector2(1.5, -7.8), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_tall", "scale": 1.04, "flip": false, "tint": Color(0.98, 1.0, 0.97)},
+		{"pos": Vector2(-6.2, -1.4), "size": PrototypeObject.SizeVariant.SMALL, "veg": "berry_bush", "scale": 0.98, "flip": false, "tint": Color(1.01, 1.0, 0.98)},
+		{"pos": Vector2(6.4, -1.8), "size": PrototypeObject.SizeVariant.LARGE, "veg": "gnarled_mushroom_tree", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.98)},
+		{"pos": Vector2(-5.6, 2.8), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "oak_medium", "scale": 0.96, "flip": false, "tint": Color(1.0, 0.99, 0.96)},
+		{"pos": Vector2(8.6, 1.8), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_tall", "scale": 1.02, "flip": true, "tint": Color(0.98, 1.0, 0.97)},
+		{"pos": Vector2(7.3, -0.6), "size": PrototypeObject.SizeVariant.SMALL, "veg": "fern_clump", "scale": 1.00, "flip": true, "tint": Color(1.0, 1.01, 0.98)},
+		{"pos": Vector2(5.2, 3.8), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "autumn_oak", "scale": 1.00, "flip": true, "tint": Color(0.99, 1.0, 0.97)},
+		{"pos": Vector2(1.6, 6.2), "size": PrototypeObject.SizeVariant.SMALL, "veg": "leaf_bush", "scale": 0.96, "flip": false, "tint": Color(1.01, 1.0, 0.98)},
+		{"pos": Vector2(-2.4, -7.4), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "oak_medium", "scale": 1.00, "flip": true, "tint": Color(0.99, 1.01, 0.98)},
 		{"pos": Vector2(2.3, 4.9), "size": PrototypeObject.SizeVariant.SMALL, "veg": "hollow_stump", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
 		{"pos": Vector2(-4.8, 0.8), "size": PrototypeObject.SizeVariant.SMALL, "veg": "mossy_log", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
-		{"pos": Vector2(5.5, 1.2), "size": PrototypeObject.SizeVariant.SMALL, "veg": "berry_bush", "scale": 0.96, "flip": true, "tint": Color(1.0, 1.0, 0.98)},
+		{"pos": Vector2(5.5, 1.6), "size": PrototypeObject.SizeVariant.SMALL, "veg": "berry_bush", "scale": 0.96, "flip": true, "tint": Color(1.0, 1.0, 0.98)},
 		{"pos": Vector2(-1.8, 4.6), "size": PrototypeObject.SizeVariant.SMALL, "veg": "fern_clump", "scale": 0.95, "flip": false, "tint": Color(1.0, 1.01, 0.98)},
 	]
 
@@ -104,12 +124,12 @@ func _populate_environment_objects() -> void:
 	var rock_specs: Array[Dictionary] = [
 		{"pos": Vector2(-1.4, 0.9), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
 		{"pos": Vector2(1.8, -2.1), "size": PrototypeObject.SizeVariant.LARGE, "scale": 0.96, "flip": false, "tint": Color(0.98, 0.99, 1.0)},
-		{"pos": Vector2(-5.5, -5.2), "size": PrototypeObject.SizeVariant.LARGE, "scale": 1.04, "flip": true, "tint": Color(0.97, 0.98, 1.0)},
-		{"pos": Vector2(-4.7, -4.3), "size": PrototypeObject.SizeVariant.SMALL, "scale": 0.95, "flip": false, "tint": Color(1.02, 1.01, 1.0)},
-		{"pos": Vector2(5.1, -3.4), "size": PrototypeObject.SizeVariant.LARGE, "scale": 0.98, "flip": false, "tint": Color(0.98, 0.98, 0.99)},
-		{"pos": Vector2(4.2, -4.2), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.05, "flip": true, "tint": Color(1.0, 1.01, 1.0)},
-		{"pos": Vector2(-4.6, 3.4), "size": PrototypeObject.SizeVariant.SMALL, "scale": 0.96, "flip": true, "tint": Color(0.99, 0.98, 0.97)},
-		{"pos": Vector2(4.2, 4.4), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.02, "flip": false, "tint": Color(1.01, 1.0, 0.99)},
+		{"pos": Vector2(-5.5, -4.6), "size": PrototypeObject.SizeVariant.LARGE, "scale": 1.04, "flip": true, "tint": Color(0.97, 0.98, 1.0)},
+		{"pos": Vector2(-3.5, -4.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 0.95, "flip": false, "tint": Color(1.02, 1.01, 1.0)},
+		{"pos": Vector2(7.9, 0.6), "size": PrototypeObject.SizeVariant.LARGE, "scale": 0.98, "flip": false, "tint": Color(0.98, 0.98, 0.99)},
+		{"pos": Vector2(7.0, 1.4), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.05, "flip": true, "tint": Color(1.0, 1.01, 1.0)},
+		{"pos": Vector2(-3.6, 3.2), "size": PrototypeObject.SizeVariant.SMALL, "scale": 0.96, "flip": true, "tint": Color(0.99, 0.98, 0.97)},
+		{"pos": Vector2(3.8, 4.2), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.02, "flip": false, "tint": Color(1.01, 1.0, 0.99)},
 	]
 
 	for spec in rock_specs:

@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.2.0] - 2026-12-18
+
+### Added
+- **Cohesive Hand-Painted Tile & Normal-Map Set (`assets/terrain/`, `assets/environment/`, `assets/vegetation/`, `assets/characters/`)**:
+  - Generated 17 beveled `64x64` isometric cube tiles + `*_n.png` normal maps harmonized with the painted tree palette: 7 grass variants (`grass_light`, `grass_medium`, `grass_dark`, `grass_wildflower_white`, `grass_dandelion`, `grass_clover`, `grass_mossy`), 6 dirt variants (`dirt_packed`, `dirt_light`, `dirt_dark`, `dirt_pebbles`, `dirt_edge_grass_a`, `dirt_edge_grass_b`), and 4 stone variants (`stone_cobble`, `stone_mossy`, `stone_flagstone`, `stone_edge_grass`).
+  - Generated micro-detail decals including `decal_mushrooms.png`, `decal_pebbles_0/1.png`, `decal_clover.png`, `decal_fern.png`, `decal_leaves.png`, and flower/tuft overlays.
+  - Generated `*_n.png` 2D normal maps for all 15 painted trees/bushes, rocks, and `player_sheet.png`.
+- **Organic Floating Island & Central Focal Point**:
+  - `scripts/world/island_layout.gd` (`IslandLayout`) carving an irregular stepped island with coves, headlands, winding trails, and coastline collision sliding.
+  - Central glowing **Cyan Crystal Shrine** (`scenes/objects/shrine.tscn`, `crystal_shrine.png`) and two warm **Amber Lantern Posts** (`scenes/objects/lantern.tscn`, `lantern_post.png`) driven by `scripts/objects/landmark_light.gd` (`LandmarkLight`) with pulsing `PointLight2D` falloff and `GroundAnchor` sorting.
+- **Ground-Plane Directional Shadows (`scripts/world/ground_shadows.gd`)**:
+  - Dedicated `GroundShadows` pass rendering cool blue-teal diagonal shadows down-right beneath every tree, boulder, landmark, and player cleanly onto terrain tiles and below all sorted objects.
+- **Normal-Mapped 3D Lighting**:
+  - Wired `CanvasModulate` (`WorldAmbientModulate`) and `DirectionalLight2D` (`SunLight`) in `scenes/world/prototype_world.tscn`, `CanvasTexture` normal maps across `TerrainRenderer`, `PrototypeObject`, `PrototypePlayer`, and `LandmarkLight`, and `NORMAL_MAP` sampling in `shaders/entity_lit.gdshader` and `shaders/foliage_sway.gdshader`.
+
+### Changed
+- Updated `tests/test_phase1_systems.gd` (**107 / 107** total passing assertions), `documentation/ARCHITECTURE.md`, `documentation/PHASE_1_REPORT.md`, `README.md`, and preview screenshots.
+
+---
+
 ## [0.1.5] - 2026-12-18
 
 ### Added

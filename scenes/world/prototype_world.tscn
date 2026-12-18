@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/prototype_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/terrain_renderer.gd" id="2_terrain"]
@@ -6,9 +6,22 @@
 [ext_resource type="Script" path="res://scripts/world/depth_sorter.gd" id="4_sorter"]
 [ext_resource type="PackedScene" path="res://scenes/player/prototype_player.tscn" id="5_player"]
 [ext_resource type="Script" path="res://scripts/world/sort_diagnostics.gd" id="6_diag"]
+[ext_resource type="Script" path="res://scripts/world/ground_shadows.gd" id="7_shadows"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shadows"]
+light_mode = 1
 
 [node name="PrototypeWorld" type="Node2D"]
 script = ExtResource("1_world")
+
+[node name="WorldAmbientModulate" type="CanvasModulate" parent="."]
+color = Color(0.68, 0.75, 0.86, 1)
+
+[node name="SunLight" type="DirectionalLight2D" parent="."]
+rotation = -0.837758
+color = Color(1, 0.94, 0.78, 1)
+energy = 0.62
+height = 0.55
 
 [node name="BackgroundLayer" type="Node2D" parent="."]
 
@@ -16,6 +29,11 @@ script = ExtResource("1_world")
 
 [node name="TerrainRenderer" type="Node2D" parent="GroundLayer"]
 script = ExtResource("2_terrain")
+
+[node name="GroundShadows" type="Node2D" parent="GroundLayer" node_paths=PackedStringArray("depth_sorter")]
+material = SubResource("CanvasItemMaterial_shadows")
+script = ExtResource("7_shadows")
+depth_sorter = NodePath("../../SortableEntities")
 
 [node name="DebugGrid" type="Node2D" parent="GroundLayer"]
 script = ExtResource("3_grid")

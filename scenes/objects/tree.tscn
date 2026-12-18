@@ -10,6 +10,7 @@ shader = ExtResource("3_shader")
 shader_parameter/sway_speed = 1.6
 shader_parameter/sway_pixels = 1.0
 shader_parameter/phase_offset = 0.0
+shader_parameter/outline_warm_tint = Color(0.18, 0.16, 0.14, 1)
 
 [node name="Tree" type="Node2D"]
 script = ExtResource("1_obj")
@@ -17,6 +18,7 @@ category = 0
 size_variant = 1
 
 [node name="GroundShadow" type="Sprite2D" parent="."]
+visible = false
 position = Vector2(0, 1)
 scale = Vector2(0.85, 0.85)
 texture = ExtResource("2_shadow")

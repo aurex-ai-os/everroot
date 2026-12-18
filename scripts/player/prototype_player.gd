@@ -10,11 +10,12 @@ const DIRECTION_NAMES: PackedStringArray = ["S", "SW", "W", "NW", "N", "NE", "E"
 @export var walk_speed: float = 3.2
 @export var run_speed: float = 5.6
 @export var tile_size: Vector2 = IsoCoordinates.DEFAULT_TILE_SIZE
-@export var bounds_min: Vector2 = Vector2(-9.65, -9.65)
-@export var bounds_max: Vector2 = Vector2(9.65, 9.65)
-@export var initial_grid_position: Vector2 = Vector2(0.5, 0.5)
+@export var bounds_min: Vector2 = Vector2(-11.0, -11.0)
+@export var bounds_max: Vector2 = Vector2(11.0, 11.0)
+@export var initial_grid_position: Vector2 = Vector2(0.5, 1.4)
+@export var restrict_to_island: bool = false
 
-var grid_position: Vector2 = Vector2(0.5, 0.5)
+var grid_position: Vector2 = Vector2(0.5, 1.4)
 var facing_index: int = 0
 var is_moving: bool = false
 var is_running: bool = false
@@ -22,11 +23,14 @@ var is_running: bool = false
 var _walk_phase: float = 0.0
 
 @onready var _sprite: Sprite2D = $VisualSprite
+@onready var _shadow: Sprite2D = $GroundShadow
 @onready var _ground_anchor: Marker2D = $GroundAnchor
 
 
 func _ready() -> void:
 	add_to_group("player")
+	if _shadow != null:
+		_shadow.visible = false
 	set_grid_position(initial_grid_position)
 
 
@@ -51,7 +55,10 @@ func apply_movement(screen_input: Vector2, running: bool, delta: float) -> void:
 
 	var grid_dir: Vector2 = IsoCoordinates.screen_input_to_grid_direction(screen_input, tile_size)
 	var speed: float = run_speed if running else walk_speed
-	set_grid_position(grid_position + grid_dir * speed * delta)
+	var next_grid: Vector2 = grid_position + grid_dir * speed * delta
+	if restrict_to_island:
+		next_grid = IslandLayout.resolve_walkable_position(next_grid, grid_position)
+	set_grid_position(next_grid)
 
 	# Map screen input vector to one of 8 sprite frames: S, SW, W, NW, N, NE, E, SE
 	var angle: float = atan2(-screen_input.x, screen_input.y)
