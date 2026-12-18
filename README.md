@@ -110,9 +110,9 @@ godot --headless --path /path/to/everroot --import
 godot --headless --path /path/to/everroot --script tests/run_tests.gd
 ```
 
-Current suite coverage (**93 / 93 passing**):
+Current suite coverage (**97 / 97 passing**):
 - `TestIsoCoordinates` (**46 assertions**): origin, positive, negative, diagonal, round-trip, tile center, and 8-way screen-input projection tests.
-- `TestPhase1Systems` (**47 assertions**): 8-direction movement, running speed, behind/in-front tree depth sorting, object height & ground-anchor validation, camera follow/zoom clamping, and default grid visibility (`OFF`) + `F2` toggle.
+- `TestPhase1Systems` (**51 assertions**): 8-direction movement, running speed, behind/in-front tree depth sorting, object height & ground-anchor validation, camera follow/zoom clamping, and default grid visibility (`OFF`) + `F2` toggle.
 
 ---
 

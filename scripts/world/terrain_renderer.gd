@@ -119,32 +119,15 @@ func generate_terrain(
 
 func _draw() -> void:
 	for tile in _tiles:
-		var coords: Vector2i = tile["coords"]
 		var tex: Texture2D = _tile_textures.get(tile["kind"])
 		var pos: Vector2 = tile["pos"]
 		var tint: Color = tile["tint"]
 
+		# Each tile texture is a 64x64 isometric cube (top 64x32 + 32px vertical side faces).
+		# Back-to-front draw order naturally occludes hidden interior side walls while
+		# preserving full material-matched cube faces along every exposed edge.
 		if tex != null:
 			draw_texture(tex, pos, tint)
-
-		# Draw sculpted 2.5D soil cliff face & grass lip only on exposed southern outer edges.
-		if _rim_texture != null:
-			var on_sw_edge: bool = coords.y == _grid_max.y
-			var on_se_edge: bool = coords.x == _grid_max.x
-			if on_sw_edge and on_se_edge:
-				draw_texture(_rim_texture, pos)
-			elif on_sw_edge:
-				draw_texture_rect_region(
-					_rim_texture,
-					Rect2(pos, Vector2(32.0, 52.0)),
-					Rect2(0.0, 0.0, 32.0, 52.0)
-				)
-			elif on_se_edge:
-				draw_texture_rect_region(
-					_rim_texture,
-					Rect2(pos + Vector2(32.0, 0.0), Vector2(32.0, 52.0)),
-					Rect2(32.0, 0.0, 32.0, 52.0)
-				)
 
 	for decal in _decals:
 		var decal_tex: Texture2D = decal["tex"]

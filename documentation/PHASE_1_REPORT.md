@@ -97,9 +97,9 @@ Note on test environment: The installed engine on this workstation is `Godot 4.8
 - **Default Grid Visibility (`PrototypeWorld`)**: Changed `DebugGrid` to start **OFF** (`visible = false`) during normal gameplay while remaining toggleable via `F2`.
 
 ### Phase 1.1 Verification Results
-- **Before vs. After Visual Inspection**: Confirmed via live `640x360` OpenGL captures (`0.50x`, `1.00x`, `2.00x` zoom) that checkerboard repetition and spotty tile artifacts are eliminated, winding paths connect continuously across the diamond grid, cliff rim seams (`island_rim.png`) are smooth, pixels remain sharp (`Nearest`), and `F1`/`F2`/`F3` toggles operate normally.
+- **Before vs. After Visual Inspection**: Confirmed via live `640x360` OpenGL captures (`0.50x`, `1.00x`, `2.00x` zoom) that checkerboard repetition and spotty tile artifacts are eliminated, winding paths connect continuously across the diamond grid, every terrain tile renders as a full `64x64` isometric cube with material-matched `32px` side faces, all 15 extracted vegetation sprites sit cleanly on their ground anchors, pixels remain sharp (`Nearest`), and `F1`/`F2`/`F3` toggles operate normally.
 - **Automated Test Suite** (`godot --headless --path /home/hell/everroot --script tests/run_tests.gd`):
   - `TestIsoCoordinates`: **46 / 46 Passed**
-  - `TestPhase1Systems` (including `debug grid is OFF by default` & `F2` toggle assertions): **47 / 47 Passed**
-  - Total: **93 / 93 Passed**, zero errors.
+  - `TestPhase1Systems` (including `debug grid is OFF by default` & `F2` toggle assertions): **51 / 51 Passed**
+  - Total: **97 / 97 Passed**, zero errors.
 - **Preserved Systems**: `IsoCoordinates`, `PrototypePlayer` movement and scale, `CameraController`, `DepthSorter`, `GroundAnchor` positions, and `DebugOverlay` coordinate math remain unchanged.

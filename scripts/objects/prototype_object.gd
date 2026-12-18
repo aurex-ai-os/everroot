@@ -1,9 +1,9 @@
 class_name PrototypeObject
 extends Node2D
-## Base script for static Phase 1 world objects (trees and rocks).
+## Base script for static Phase 1 world objects (vegetation and rocks).
 ##
 ## Every object maintains its ground-contact point at local (0, 0) via GroundAnchor
-## so DepthSorter orders tall and short objects strictly by ground base rather than top bounds.
+## so DepthSorter orders tall, medium, and low objects strictly by ground base.
 
 enum Category {
 	TREE,
@@ -16,8 +16,117 @@ enum SizeVariant {
 	LARGE,
 }
 
+const VEGETATION_SPECS: Dictionary = {
+	"pine_tall": {
+		"path": "res://assets/vegetation/pine_tall.png",
+		"offset": Vector2(-44.0, -114.0),
+		"shadow_scale": Vector2(1.15, 1.00),
+		"shadow_pos": Vector2(7.0, 4.0),
+		"sway": 1.0,
+	},
+	"oak_medium": {
+		"path": "res://assets/vegetation/oak_medium.png",
+		"offset": Vector2(-42.0, -91.0),
+		"shadow_scale": Vector2(0.96, 0.88),
+		"shadow_pos": Vector2(5.0, 3.0),
+		"sway": 1.0,
+	},
+	"sapling": {
+		"path": "res://assets/vegetation/sapling.png",
+		"offset": Vector2(-20.0, -64.0),
+		"shadow_scale": Vector2(0.56, 0.50),
+		"shadow_pos": Vector2(3.0, 2.0),
+		"sway": 1.0,
+	},
+	"oak_wide": {
+		"path": "res://assets/vegetation/oak_wide.png",
+		"offset": Vector2(-64.0, -107.0),
+		"shadow_scale": Vector2(1.24, 1.06),
+		"shadow_pos": Vector2(7.0, 4.0),
+		"sway": 1.0,
+	},
+	"ancient_moss_tree": {
+		"path": "res://assets/vegetation/ancient_moss_tree.png",
+		"offset": Vector2(-55.0, -118.0),
+		"shadow_scale": Vector2(1.38, 1.18),
+		"shadow_pos": Vector2(8.0, 4.0),
+		"sway": 1.0,
+	},
+	"birch_tree": {
+		"path": "res://assets/vegetation/birch_tree.png",
+		"offset": Vector2(-32.0, -93.0),
+		"shadow_scale": Vector2(0.86, 0.78),
+		"shadow_pos": Vector2(5.0, 3.0),
+		"sway": 1.0,
+	},
+	"spruce_dark": {
+		"path": "res://assets/vegetation/spruce_dark.png",
+		"offset": Vector2(-31.0, -95.0),
+		"shadow_scale": Vector2(0.92, 0.82),
+		"shadow_pos": Vector2(5.0, 3.0),
+		"sway": 1.0,
+	},
+	"autumn_oak": {
+		"path": "res://assets/vegetation/autumn_oak.png",
+		"offset": Vector2(-40.0, -89.0),
+		"shadow_scale": Vector2(0.98, 0.88),
+		"shadow_pos": Vector2(5.0, 3.0),
+		"sway": 1.0,
+	},
+	"gnarled_mushroom_tree": {
+		"path": "res://assets/vegetation/gnarled_mushroom_tree.png",
+		"offset": Vector2(-54.0, -109.0),
+		"shadow_scale": Vector2(1.22, 1.04),
+		"shadow_pos": Vector2(7.0, 4.0),
+		"sway": 1.0,
+	},
+	"hollow_stump": {
+		"path": "res://assets/vegetation/hollow_stump.png",
+		"offset": Vector2(-26.0, -51.0),
+		"shadow_scale": Vector2(0.92, 0.82),
+		"shadow_pos": Vector2(4.0, 2.5),
+		"sway": 0.0,
+	},
+	"blossom_tree": {
+		"path": "res://assets/vegetation/blossom_tree.png",
+		"offset": Vector2(-43.0, -82.0),
+		"shadow_scale": Vector2(0.90, 0.82),
+		"shadow_pos": Vector2(5.0, 3.0),
+		"sway": 1.0,
+	},
+	"berry_bush": {
+		"path": "res://assets/vegetation/berry_bush.png",
+		"offset": Vector2(-25.0, -44.0),
+		"shadow_scale": Vector2(0.82, 0.72),
+		"shadow_pos": Vector2(3.0, 2.0),
+		"sway": 0.6,
+	},
+	"fern_clump": {
+		"path": "res://assets/vegetation/fern_clump.png",
+		"offset": Vector2(-22.0, -37.0),
+		"shadow_scale": Vector2(0.76, 0.68),
+		"shadow_pos": Vector2(2.5, 1.5),
+		"sway": 0.6,
+	},
+	"mossy_log": {
+		"path": "res://assets/vegetation/mossy_log.png",
+		"offset": Vector2(-34.0, -34.0),
+		"shadow_scale": Vector2(1.10, 0.82),
+		"shadow_pos": Vector2(3.5, 2.0),
+		"sway": 0.0,
+	},
+	"leaf_bush": {
+		"path": "res://assets/vegetation/leaf_bush.png",
+		"offset": Vector2(-22.0, -39.0),
+		"shadow_scale": Vector2(0.78, 0.70),
+		"shadow_pos": Vector2(3.0, 2.0),
+		"sway": 0.6,
+	},
+}
+
 @export var category: Category = Category.TREE
 @export var size_variant: SizeVariant = SizeVariant.MEDIUM
+@export var vegetation_id: String = ""
 @export var grid_position: Vector2 = Vector2.ZERO
 @export var sync_to_grid_on_ready: bool = true
 @export_range(0.9, 1.1, 0.01) var visual_scale: float = 1.0
@@ -44,10 +153,12 @@ func configure(
 	p_scale: float = 1.0,
 	p_flip_h: bool = false,
 	p_tint: Color = Color.WHITE,
-	p_wind_phase: float = 0.0
+	p_wind_phase: float = 0.0,
+	p_vegetation_id: String = ""
 ) -> void:
 	category = p_category
 	size_variant = p_variant
+	vegetation_id = p_vegetation_id
 	grid_position = p_grid_pos
 	visual_scale = clampf(p_scale, 0.90, 1.10)
 	flip_horizontal = p_flip_h
@@ -75,27 +186,33 @@ func _apply_visual_variant() -> void:
 	_sprite.modulate = tint_variation
 
 	if category == Category.TREE:
-		match size_variant:
-			SizeVariant.SMALL:
-				_sprite.texture = load("res://assets/vegetation/tree_small.png") as Texture2D
-				_sprite.offset = Vector2(-24.0, -63.0)
-				_shadow.scale = Vector2(0.62 * visual_scale, 0.56 * visual_scale)
-				_shadow.position = Vector2(3.0, 2.0)
-			SizeVariant.MEDIUM:
-				_sprite.texture = load("res://assets/vegetation/tree_medium.png") as Texture2D
-				_sprite.offset = Vector2(-34.0, -88.0)
-				_shadow.scale = Vector2(0.95 * visual_scale, 0.86 * visual_scale)
-				_shadow.position = Vector2(5.0, 3.0)
-			SizeVariant.LARGE:
-				_sprite.texture = load("res://assets/vegetation/tree_large.png") as Texture2D
-				_sprite.offset = Vector2(-46.0, -117.0)
-				_shadow.scale = Vector2(1.32 * visual_scale, 1.18 * visual_scale)
-				_shadow.position = Vector2(7.0, 4.0)
+		var resolved_id: String = vegetation_id
+		if resolved_id.is_empty() or not VEGETATION_SPECS.has(resolved_id):
+			match size_variant:
+				SizeVariant.SMALL:
+					resolved_id = "sapling"
+				SizeVariant.MEDIUM:
+					resolved_id = "oak_medium"
+				SizeVariant.LARGE:
+					resolved_id = "ancient_moss_tree"
 
-		# Apply subtle pixel-snapped foliage sway if shader is present
+		var spec: Dictionary = VEGETATION_SPECS[resolved_id]
+		var tex := load(spec["path"] as String) as Texture2D
+		_sprite.texture = tex
+
+		var base_offset: Vector2 = spec["offset"] as Vector2
+		if flip_horizontal and tex != null:
+			base_offset.x = -(float(tex.get_width()) + base_offset.x)
+		_sprite.offset = base_offset
+
+		var base_shadow_scale: Vector2 = spec["shadow_scale"] as Vector2
+		_shadow.scale = base_shadow_scale * visual_scale
+		_shadow.position = spec["shadow_pos"] as Vector2
+
 		if _sprite.material is ShaderMaterial:
 			var mat := _sprite.material.duplicate() as ShaderMaterial
 			mat.set_shader_parameter("phase_offset", wind_phase)
+			mat.set_shader_parameter("sway_pixels", float(spec["sway"]))
 			_sprite.material = mat
 	else:
 		match size_variant:

@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.1.5] - 2026-12-18
+
+### Added
+- **15 Extracted Vegetation Assets** in `assets/vegetation/` (`pine_tall`, `oak_medium`, `sapling`, `oak_wide`, `ancient_moss_tree`, `birch_tree`, `spruce_dark`, `autumn_oak`, `gnarled_mushroom_tree`, `hollow_stump`, `blossom_tree`, `berry_bush`, `fern_clump`, `mossy_log`, `leaf_bush`), cleanly extracted, premultiplied-alpha downscaled, and anchored to exact trunk/base contact points in `scripts/objects/prototype_object.gd` (`VEGETATION_SPECS`).
+- Curated placement of all 15 vegetation varieties across `scripts/world/prototype_world.gd` with horizontal-flip anchor compensation and per-object sway weights (`sway = 0.0` on solid wood logs/stumps).
+
+### Changed
+- **True `64x64` Isometric Cube Blocks**: Upgraded all grass, dirt, and stone tiles (`grass_0..3.png`, `dirt_0..1.png`, `stone_0..1.png`) into full `64x64` 3D isometric cubes (`64x32` top diamond + `32px` material-matched vertical side faces) while keeping the exact seamless top-face ground textures and removing the separate `island_rim.png` overlay pass from `scripts/world/terrain_renderer.gd`.
+- Updated preview screenshots (`documentation/screenshots/preview_1x.png`, `preview_overview.png`), `README.md`, and `documentation/PHASE_1_REPORT.md` (**97 / 97** tests passing).
+
+---
+
 ## [0.1.4] - 2026-12-18
 
 ### Changed
