@@ -18,8 +18,8 @@ const BASE_SPRITE_OFFSET_Y: float = -123.0
 @export var initial_grid_position: Vector2 = Vector2(0.5, 1.4)
 @export var restrict_to_island: bool = false
 @export var collide_with_objects: bool = true
-@export var collide_with_water: bool = true
-@export var collision_radius_grid: float = 0.16
+@export var collide_with_water: bool = false
+@export var collision_radius_grid: float = 0.15
 
 var grid_position: Vector2 = Vector2(0.5, 1.4)
 var facing_index: int = 0
@@ -27,8 +27,11 @@ var is_moving: bool = false
 var is_running: bool = false
 var water_depth: float = 0.0
 var is_in_water: bool = false
+var is_swimming: bool = false
 
 var _walk_phase: float = 0.0
+var _swim_phase: float = 0.0
+var _submerge_blend: float = 0.0
 var _current_speed: float = 0.0
 var _terrain_ref: TerrainRenderer
 
@@ -54,8 +57,12 @@ func _process(delta: float) -> void:
 
 
 ## Applies screen-space directional input in logical isometric coordinates
-## with wooden-dock override over solid pond water and trunk/base sliding collision.
+## with wooden-dock override, deep-water floating/swimming drag, and footprint sliding collision.
 func apply_movement(screen_input: Vector2, running: bool, delta: float) -> void:
+	_swim_phase += delta * 3.1
+	var target_submerge: float = 1.0 if is_swimming else (water_depth * 0.45 if is_in_water else 0.0)
+	_submerge_blend = move_toward(_submerge_blend, target_submerge, delta * 6.5)
+
 	if screen_input.length_squared() < 0.0001:
 		is_moving = false
 		is_running = false
@@ -69,6 +76,10 @@ func apply_movement(screen_input: Vector2, running: bool, delta: float) -> void:
 
 	var grid_dir: Vector2 = IsoCoordinates.screen_input_to_grid_direction(screen_input, tile_size)
 	var base_speed: float = run_speed if running else walk_speed
+	if is_swimming:
+		base_speed *= 0.62
+	elif is_in_water:
+		base_speed *= 0.78
 	_current_speed = base_speed
 
 	var next_grid: Vector2 = grid_position + grid_dir * base_speed * delta
@@ -125,36 +136,66 @@ func _resolve_object_collisions(candidate: Vector2) -> Vector2:
 	if tree == null:
 		return candidate
 
-	var circles: Array[Dictionary] = []
+	var footprints: Array[Dictionary] = []
 	for node in tree.get_nodes_in_group("world_colliders"):
-		if is_instance_valid(node) and node.has_method("get_collision_circle"):
-			circles.append(node.call("get_collision_circle") as Dictionary)
+		if is_instance_valid(node):
+			if node.has_method("get_collision_footprint"):
+				footprints.append(node.call("get_collision_footprint") as Dictionary)
+			elif node.has_method("get_collision_circle"):
+				var c := node.call("get_collision_circle") as Dictionary
+				footprints.append({
+					"shape": "ellipse",
+					"pos": c.get("pos", Vector2.ZERO),
+					"rx": float(c.get("radius", 0.0)),
+					"ry": float(c.get("radius", 0.0)),
+				})
 	for bridge in tree.get_nodes_in_group("bridge_post_colliders"):
 		if is_instance_valid(bridge) and bridge.has_method("get_post_colliders"):
 			for post_circle in bridge.call("get_post_colliders"):
-				circles.append(post_circle as Dictionary)
+				var pc := post_circle as Dictionary
+				footprints.append({
+					"shape": "ellipse",
+					"pos": pc.get("pos", Vector2.ZERO),
+					"rx": float(pc.get("radius", 0.0)),
+					"ry": float(pc.get("radius", 0.0)),
+				})
 
-	if circles.is_empty():
+	if footprints.is_empty():
 		return candidate
 
 	var pos := candidate
-	for _iter in range(3):
-		for circle in circles:
-			var center: Vector2 = circle.get("pos", Vector2.ZERO)
-			var obj_r: float = float(circle.get("radius", 0.0))
-			if obj_r <= 0.001:
-				continue
-			var min_dist: float = collision_radius_grid + obj_r
-			var diff: Vector2 = pos - center
-			var dist_sq: float = diff.length_squared()
-			if dist_sq < min_dist * min_dist:
-				var push_dir: Vector2
-				if dist_sq > 0.000001:
-					push_dir = diff / sqrt(dist_sq)
-				else:
-					var fallback: Vector2 = grid_position - center
-					push_dir = fallback.normalized() if fallback.length_squared() > 0.000001 else Vector2(0.0, 1.0)
-				pos = center + push_dir * min_dist
+	for _iter in range(4):
+		for fp in footprints:
+			if str(fp.get("shape", "ellipse")) == "segment":
+				var seg_a: Vector2 = fp.get("a", Vector2.ZERO)
+				var seg_b: Vector2 = fp.get("b", Vector2.ZERO)
+				var seg_r: float = float(fp.get("radius", 0.0))
+				if seg_r <= 0.001:
+					continue
+				var closest: Vector2 = Geometry2D.get_closest_point_to_segment(pos, seg_a, seg_b)
+				var min_d: float = collision_radius_grid + seg_r
+				var diff_s: Vector2 = pos - closest
+				var d2: float = diff_s.length_squared()
+				if d2 < min_d * min_d:
+					var push: Vector2 = (diff_s / sqrt(d2)) if d2 > 0.000001 else Vector2(1.0, 0.0)
+					pos = closest + push * min_d
+			else:
+				var center: Vector2 = fp.get("pos", Vector2.ZERO)
+				var rx: float = float(fp.get("rx", 0.0))
+				var ry: float = float(fp.get("ry", 0.0))
+				if rx <= 0.001 or ry <= 0.001:
+					continue
+				var ext_rx: float = rx + collision_radius_grid
+				var ext_ry: float = ry + collision_radius_grid
+				var diff: Vector2 = pos - center
+				var norm_vec := Vector2(diff.x / ext_rx, diff.y / ext_ry)
+				var norm_len_sq: float = norm_vec.length_squared()
+				if norm_len_sq < 1.0:
+					if norm_len_sq > 0.000001:
+						var inv_len: float = 1.0 / sqrt(norm_len_sq)
+						pos = center + Vector2(norm_vec.x * inv_len * ext_rx, norm_vec.y * inv_len * ext_ry)
+					else:
+						pos = center + Vector2(0.0, ext_ry)
 	return pos
 
 
@@ -162,9 +203,19 @@ func _update_sprite_pose() -> void:
 	if _sprite == null:
 		return
 	var deck_lift: float = -5.0 if IslandLayout.is_on_bridge(grid_position) else 0.0
-	var bounce: float = (-3.0 if (is_moving and sin(_walk_phase) > 0.25) else 0.0)
-	_sprite.offset.y = BASE_SPRITE_OFFSET_Y + bounce + deck_lift
+	var bounce: float = 0.0
+	var submerge_sink: float = 0.0
+	if is_swimming or _submerge_blend > 0.02:
+		var bob: float = sin(_swim_phase) * 2.2
+		submerge_sink = lerpf(0.0, 15.0 + bob, _submerge_blend)
+	elif is_moving and sin(_walk_phase) > 0.25:
+		bounce = -3.0
+	_sprite.offset.y = BASE_SPRITE_OFFSET_Y + bounce + deck_lift + submerge_sink
 	_sprite.modulate = Color.WHITE
+	if _sprite.material is ShaderMaterial:
+		var sm := _sprite.material as ShaderMaterial
+		sm.set_shader_parameter("water_submerge", _submerge_blend)
+		sm.set_shader_parameter("water_clip_uv_y", 0.77)
 	if _shadow_caster != null:
 		_shadow_caster.sync_now()
 
@@ -189,8 +240,23 @@ func set_grid_position(new_grid_pos: Vector2) -> void:
 	if terrain != null:
 		water_depth = terrain.get_water_depth_at_grid(grid_position)
 		is_in_water = water_depth > 0.0
-	if _shadow_caster != null:
-		_shadow_caster.sync_now()
+		is_swimming = is_in_water and water_depth >= 0.45
+		_submerge_blend = 1.0 if is_swimming else (water_depth * 0.45 if is_in_water else 0.0)
+	_update_sprite_pose()
+
+
+## Returns ground-contact ambient occlusion oval spec for ShadowCaster.
+func get_ao_spec() -> Dictionary:
+	return {
+		"scale": Vector2(0.36, 0.28),
+		"rot_deg": 0.0,
+		"alpha": 0.36,
+	}
+
+
+## Fades ground shadow & AO cleanly when floating/submerged in deep water.
+func get_shadow_visibility_multiplier() -> float:
+	return lerpf(1.0, 0.16, _submerge_blend)
 
 
 ## Returns normalized speed [0..1].

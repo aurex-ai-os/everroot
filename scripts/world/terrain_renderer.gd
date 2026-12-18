@@ -146,8 +146,8 @@ func generate_terrain(
 func _pick_base_group(coords: Vector2i) -> int:
 	var p := Vector2(float(coords.x) + 0.5, float(coords.y) + 0.5)
 
-	# SW Spring Pond Basin: cohesive body of water tiles
-	if p.distance_to(IslandLayout.POND_CENTER) < 1.55:
+	# Expanded SW Spring Pond Basin: cohesive body of water tiles enclosed by shoreline banks
+	if IslandLayout.is_pond_point(p):
 		return MaterialGroup.WATER
 
 	# Central Cobblestone Plaza (around warm stone shrine) + NE/SE cobblestone terraces
@@ -310,8 +310,10 @@ func get_water_depth_at_grid(grid_pos: Vector2) -> float:
 		return 0.0
 	if not is_water_at_grid(grid_pos):
 		return 0.0
-	var d: float = grid_pos.distance_to(IslandLayout.POND_CENTER)
-	return clampf(1.0 - (d / 1.55) * 0.65, 0.35, 1.0)
+	var dx: float = (grid_pos.x - IslandLayout.POND_CENTER.x) / IslandLayout.POND_RADII.x
+	var dy: float = (grid_pos.y - IslandLayout.POND_CENTER.y) / IslandLayout.POND_RADII.y
+	var d_norm: float = sqrt(dx * dx + dy * dy)
+	return clampf(1.0 - d_norm * 0.78, 0.22, 1.0)
 
 
 func get_water_tiles() -> Array[Vector2i]:

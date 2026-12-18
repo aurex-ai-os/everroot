@@ -19,6 +19,7 @@ const CAMPFIRE_SCENE: PackedScene = preload("res://scenes/objects/campfire.tscn"
 @onready var _player: PrototypePlayer = $SortableEntities/PrototypePlayer
 @onready var _sort_diagnostics: SortDiagnostics = $ForegroundLayer/SortDiagnostics
 @onready var _lighting: WorldLighting = $WorldLighting
+@onready var _weather: WeatherController = get_node_or_null("ForegroundLayer/WeatherController")
 
 var _last_player_tile: Vector2i = Vector2i(99999, 99999)
 
@@ -81,7 +82,9 @@ func _populate_environment_objects() -> void:
 	# Illustrated campfires along main trail & eastern stone terrace
 	var campfire_cauldron := CAMPFIRE_SCENE.instantiate() as LandmarkLight
 	campfire_cauldron.light_phase = 0.6
-	campfire_cauldron.collision_radius_grid = 0.22
+	campfire_cauldron.collision_radius_grid = 0.40
+	campfire_cauldron.ao_scale = Vector2(1.06, 0.72)
+	campfire_cauldron.is_campfire = true
 	campfire_cauldron.light_local_pos = Vector2(0.0, -16.0)
 	_depth_sorter.add_child(campfire_cauldron)
 	campfire_cauldron.configure(Vector2(2.5, 3.5))
@@ -89,9 +92,11 @@ func _populate_environment_objects() -> void:
 	var campfire_stone := CAMPFIRE_SCENE.instantiate() as LandmarkLight
 	campfire_stone.diffuse_path = "res://assets/environment/campfire_stonepit.png"
 	campfire_stone.normal_path = "res://assets/environment/campfire_stonepit_n.png"
-	campfire_stone.sprite_offset = Vector2(-32.9, -42.0)
+	campfire_stone.sprite_offset = Vector2(-22.0, -39.0)
 	campfire_stone.light_phase = 2.1
-	campfire_stone.collision_radius_grid = 0.24
+	campfire_stone.collision_radius_grid = 0.40
+	campfire_stone.ao_scale = Vector2(1.06, 0.72)
+	campfire_stone.is_campfire = true
 	campfire_stone.light_local_pos = Vector2(-6.0, -16.0)
 	_depth_sorter.add_child(campfire_stone)
 	campfire_stone.configure(Vector2(6.5, 2.5))
@@ -102,25 +107,28 @@ func _populate_environment_objects() -> void:
 			"pos": Vector2(-1.5, -2.5),
 			"diff": "res://assets/environment/lantern_stone.png",
 			"norm": "res://assets/environment/lantern_stone_n.png",
-			"offset": Vector2(-11.83, -61.67),
+			"offset": Vector2(-11.83, -61.0),
+			"ao_scale": Vector2(0.56, 0.40),
 			"light_pos": Vector2(0.0, -40.0),
-			"radius": 0.16,
+			"radius": 0.22,
 		},
 		{
 			"pos": Vector2(4.5, -1.5),
 			"diff": "res://assets/environment/lantern_branch.png",
 			"norm": "res://assets/environment/lantern_branch_n.png",
 			"offset": Vector2(-10.83, -57.33),
+			"ao_scale": Vector2(0.46, 0.34),
 			"light_pos": Vector2(18.0, -28.0),
-			"radius": 0.14,
+			"radius": 0.18,
 		},
 		{
 			"pos": Vector2(0.5, 2.5),
 			"diff": "res://assets/environment/lantern_post.png",
 			"norm": "res://assets/environment/lantern_post_n.png",
 			"offset": Vector2(-5.33, -57.33),
+			"ao_scale": Vector2(0.42, 0.32),
 			"light_pos": Vector2(14.0, -29.0),
-			"radius": 0.14,
+			"radius": 0.18,
 		},
 	]
 	for idx in range(lantern_configs.size()):
@@ -129,6 +137,7 @@ func _populate_environment_objects() -> void:
 		lantern.diffuse_path = str(lc["diff"])
 		lantern.normal_path = str(lc["norm"])
 		lantern.sprite_offset = lc["offset"] as Vector2
+		lantern.ao_scale = lc["ao_scale"] as Vector2
 		lantern.light_local_pos = lc["light_pos"] as Vector2
 		lantern.light_phase = float(idx) * 1.7
 		lantern.collision_radius_grid = float(lc["radius"])
@@ -173,11 +182,11 @@ func _populate_environment_objects() -> void:
 		)
 
 	var rock_specs: Array[Dictionary] = [
-		{"pos": Vector2(-2.5, 1.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
+		{"pos": Vector2(-3.5, 0.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
 		{"pos": Vector2(1.5, -2.5), "size": PrototypeObject.SizeVariant.LARGE, "scale": 0.98, "flip": false, "tint": Color(0.99, 0.99, 1.0)},
 		{"pos": Vector2(-4.5, -4.5), "size": PrototypeObject.SizeVariant.LARGE, "scale": 1.02, "flip": true, "tint": Color(0.98, 0.99, 1.0)},
 		{"pos": Vector2(7.5, -0.5), "size": PrototypeObject.SizeVariant.LARGE, "scale": 0.98, "flip": false, "tint": Color(0.99, 0.99, 1.0)},
-		{"pos": Vector2(-4.5, 2.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 0.96, "flip": true, "tint": Color(1.0, 0.99, 0.98)},
+		{"pos": Vector2(-5.5, 1.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 0.96, "flip": true, "tint": Color(1.0, 0.99, 0.98)},
 		{"pos": Vector2(4.5, 4.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.02, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
 	]
 
@@ -228,10 +237,24 @@ func get_lighting() -> WorldLighting:
 	return _lighting
 
 
+func get_weather() -> WeatherController:
+	return _weather
+
+
 func cycle_sun_preset() -> WorldLighting.SunPreset:
 	if _lighting != null:
 		return _lighting.cycle_sun_preset()
 	return WorldLighting.SunPreset.MORNING
+
+
+func toggle_rain() -> bool:
+	if _weather != null:
+		return _weather.toggle_rain()
+	return false
+
+
+func is_rain_enabled() -> bool:
+	return _weather != null and _weather.is_rain_enabled()
 
 
 func toggle_grid() -> bool:

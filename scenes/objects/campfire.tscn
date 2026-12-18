@@ -36,19 +36,23 @@ light_mode = 1
 script = ExtResource("1_lm")
 diffuse_path = "res://assets/environment/campfire_cauldron.png"
 normal_path = "res://assets/environment/campfire_cauldron_n.png"
-sprite_offset = Vector2(-21.67, -55.33)
+sprite_offset = Vector2(-21.67, -51.67)
 shadow_scale = Vector2(1.05, 0.78)
 shadow_offset = Vector2(5, 3)
-base_light_energy = 1.25
-pulse_amplitude = 0.14
+ao_scale = Vector2(1.06, 0.72)
+ao_alpha = 0.38
+base_light_energy = 1.4
+pulse_amplitude = 0.18
 pulse_speed = 5.4
+collision_radius_grid = 0.4
+is_campfire = true
 
 [node name="VisualSprite" type="Sprite2D" parent="."]
 material = SubResource("ShaderMaterial_campfire")
 texture = SubResource("CanvasTexture_campfire")
 centered = false
 scale = Vector2(0.333333, 0.333333)
-offset = Vector2(-65.0, -166.0)
+offset = Vector2(-65.0, -155.0)
 
 [node name="EmissiveHalo" type="Sprite2D" parent="."]
 light_mask = 4

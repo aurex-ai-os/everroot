@@ -10,6 +10,7 @@ enum SunPreset {
 	MORNING,
 	NOON,
 	SUNSET,
+	NIGHT,
 	AUTO_ORBIT,
 }
 
@@ -46,6 +47,7 @@ enum SunPreset {
 
 var current_preset: SunPreset = SunPreset.MORNING
 
+var _rain_factor: float = 0.0
 var _sun_light: DirectionalLight2D
 var _ambient_modulate: CanvasModulate
 
@@ -85,6 +87,12 @@ func apply_preset(preset: SunPreset) -> void:
 			sun_color = Color(1.0, 0.74, 0.46, 1.0)
 			ambient_color = Color(0.50, 0.56, 0.74, 1.0)
 			sun_energy = 0.52
+		SunPreset.NIGHT:
+			sun_azimuth_deg = 128.0
+			sun_elevation_deg = 52.0
+			sun_color = Color(0.68, 0.78, 1.0, 1.0)
+			ambient_color = Color(0.20, 0.26, 0.46, 1.0)
+			sun_energy = 0.16
 		SunPreset.AUTO_ORBIT:
 			sun_elevation_deg = 36.0
 			sun_color = Color(1.0, 0.90, 0.74, 1.0)
@@ -93,9 +101,9 @@ func apply_preset(preset: SunPreset) -> void:
 	_apply_lighting()
 
 
-## Cycles MORNING -> NOON -> SUNSET -> AUTO_ORBIT -> MORNING for debug sun verification.
+## Cycles MORNING -> NOON -> SUNSET -> NIGHT -> AUTO_ORBIT -> MORNING for lighting verification.
 func cycle_sun_preset() -> SunPreset:
-	var next_idx: int = (int(current_preset) + 1) % 4
+	var next_idx: int = (int(current_preset) + 1) % 5
 	apply_preset(next_idx as SunPreset)
 	return current_preset
 
@@ -107,10 +115,31 @@ func get_preset_label() -> String:
 		SunPreset.NOON:
 			return "Noon"
 		SunPreset.SUNSET:
-			return "Sunset"
+			return "Evening"
+		SunPreset.NIGHT:
+			return "Night"
 		SunPreset.AUTO_ORBIT:
 			return "Orbiting"
 	return "Custom"
+
+
+## Applies overcast rain cooling and sun softening without mutating preset base values.
+func set_weather_overcast(rain_factor: float) -> void:
+	_rain_factor = clampf(rain_factor, 0.0, 1.0)
+	_apply_lighting()
+
+
+func get_weather_overcast() -> float:
+	return _rain_factor
+
+
+## Strength multiplier [0..1] for secondary point-light-cast shadows (strongest at Night/Evening).
+func get_local_shadow_strength() -> float:
+	if current_preset == SunPreset.NIGHT:
+		return 0.78
+	if current_preset == SunPreset.SUNSET:
+		return 0.36
+	return lerpf(0.10, 0.28, _rain_factor)
 
 
 ## Normalized 3D vector pointing toward the sun (for Lambertian calculations / diagnostics).
@@ -134,9 +163,12 @@ func get_shadow_projection_vector() -> Vector2:
 	return away_dir.normalized() * length_factor
 
 
-## Cool blue-teal shadow color subtly modulated by sun energy/elevation.
+## Cool blue-teal shadow color subtly modulated by sun energy, nightfall, and rain overcast.
 func get_shadow_tint() -> Color:
-	var vis: float = clampf(0.75 + sun_energy * 0.55, 0.25, 1.0)
+	var vis: float = clampf(0.55 + sun_energy * 0.75, 0.22, 1.0)
+	if current_preset == SunPreset.NIGHT:
+		vis *= 0.65
+	vis *= lerpf(1.0, 0.42, _rain_factor)
 	return Color(base_shadow_tint.r, base_shadow_tint.g, base_shadow_tint.b, base_shadow_tint.a * vis)
 
 
@@ -144,12 +176,15 @@ func _apply_lighting() -> void:
 	if not is_inside_tree():
 		return
 	_resolve_nodes()
+	var effective_sun_col: Color = sun_color.lerp(Color(0.72, 0.80, 0.92, 1.0), _rain_factor * 0.60)
+	var effective_sun_energy: float = sun_energy * lerpf(1.0, 0.34, _rain_factor)
+	var effective_ambient: Color = ambient_color.lerp(ambient_color * Color(0.76, 0.84, 0.96, 1.0), _rain_factor * 0.65)
 	if _sun_light != null:
 		# Godot DirectionalLight2D illuminates from the top (-Y) rotated by rotation
 		_sun_light.rotation = deg_to_rad(sun_azimuth_deg) + PI * 0.5
 		_sun_light.height = clampf(sin(deg_to_rad(sun_elevation_deg)), 0.18, 0.96)
-		_sun_light.color = sun_color
-		_sun_light.energy = sun_energy
+		_sun_light.color = effective_sun_col
+		_sun_light.energy = effective_sun_energy
 		_sun_light.range_item_cull_mask = 1
 	if _ambient_modulate != null:
-		_ambient_modulate.color = ambient_color
+		_ambient_modulate.color = effective_ambient

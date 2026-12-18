@@ -35,6 +35,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_world.toggle_sort_diagnostics()
 	elif event.is_action_pressed("toggle_sun_debug") and _world != null:
 		_world.cycle_sun_preset()
+	elif event.is_action_pressed("toggle_rain") and _world != null:
+		_world.toggle_rain()
 
 
 func _process(_delta: float) -> void:
@@ -65,4 +67,7 @@ func _process(_delta: float) -> void:
 		"sun_mode": lighting.get_preset_label() if lighting != null else "Static",
 		"sun_az": lighting.sun_azimuth_deg if lighting != null else -132.0,
 		"sun_el": lighting.sun_elevation_deg if lighting != null else 48.0,
+		"rain_enabled": _world.is_rain_enabled(),
+		"is_swimming": player.is_swimming,
+		"is_in_water": player.is_in_water,
 	})

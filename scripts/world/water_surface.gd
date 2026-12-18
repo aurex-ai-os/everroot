@@ -41,7 +41,11 @@ func configure_water_tiles(water_tiles: Array[Vector2i], water_set: Dictionary, 
 						break
 				if not interior:
 					break
-			cols.append(Color(1.0 if interior else 0.0, 1.0, 1.0, 1.0))
+			var corner_depth: float = clampf(1.0 - sqrt(
+				pow((float(corner_grid.x) - IslandLayout.POND_CENTER.x) / IslandLayout.POND_RADII.x, 2.0)
+				+ pow((float(corner_grid.y) - IslandLayout.POND_CENTER.y) / IslandLayout.POND_RADII.y, 2.0)
+			) * 0.85, 0.05, 1.0)
+			cols.append(Color(1.0 if interior else 0.0, corner_depth, 1.0, 1.0))
 
 		_water_polys.append({
 			"pts": pts,
@@ -50,13 +54,19 @@ func configure_water_tiles(water_tiles: Array[Vector2i], water_set: Dictionary, 
 	queue_redraw()
 
 
-## Updates animated wake uniforms cleanly when the player wades in water.
+## Updates animated wake uniforms cleanly when the player wades or swims in water.
 func set_player_wake(world_pos: Vector2, wading_strength: float, speed_norm: float) -> void:
 	if _shader_mat == null:
 		return
 	_shader_mat.set_shader_parameter("player_world_pos", world_pos)
 	_shader_mat.set_shader_parameter("player_in_water", clampf(wading_strength, 0.0, 1.0))
 	_shader_mat.set_shader_parameter("player_speed_norm", clampf(speed_norm, 0.0, 1.0))
+
+
+## Drives continuous falling rain splash ripples directly across the pond water surface.
+func set_rain_intensity(rain_val: float) -> void:
+	if _shader_mat != null:
+		_shader_mat.set_shader_parameter("rain_strength", clampf(rain_val, 0.0, 1.0))
 
 
 func _draw() -> void:

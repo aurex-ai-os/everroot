@@ -8,9 +8,9 @@ Everroot combines smooth hand-painted `3x` HD diorama artwork with `canvas_items
 
 ## Preview
 
-| Morning Light (`-132°/48°`) & Auto-Tiled Path | Walkable Bridge Deck & Seamless Pond | Sunset Sun Rotation (`-28°/22°`) & Shadows |
+| Morning Light (`-132°/48°`) & Grounded AO | Expanded Pond, Dock & Swimming | Night Mode (`Night`) & Rain Mode (`F5`) |
 | :---: | :---: | :---: |
-| ![Gameplay Preview](documentation/screenshots/preview_1x.png) | ![Walkable Bridge & Pond](documentation/screenshots/preview_bridge.png) | ![Sunset Dynamic Shadows](documentation/screenshots/preview_sunset_shadows.png) |
+| ![Gameplay Preview](documentation/screenshots/preview_1x.png) | ![Expanded Pond & Swimming](documentation/screenshots/preview_bridge.png) | ![Night & Rain Multi-Light](documentation/screenshots/preview_rain_night.png) |
 
 ---
 
@@ -24,9 +24,11 @@ Everroot combines smooth hand-painted `3x` HD diorama artwork with `canvas_items
   - Neighbor-aware 4-bit auto-tiled `dirt_mask_00..15` continuous wide dirt paths (flush transitions at cobblestone plazas, grass-border rim only against grass), seamless `water_mask_00..15` pond surface & land shorelines, cobblestone plazas, and grass variations (`grass_medium`, `tufts`, `flowers`, `mushrooms`).
 - **Illustrated Trees, Wildlife & Interactive Outpost Props**
   - Grass-only `pine_autumn`, `pine_olive`, `pine_sapling`, `hollow_stump`, `rock_small` / `rock_large`, `wooden_sign`, `wooden_fence`, tripod `campfire_cauldron`, `campfire_stonepit`, `lantern_stone`, `lantern_branch`, `lantern_post`, matching warm **Stone & Amber Lantern Shrine** (`stone_shrine.png`), woodland bear, mossy ruin, and walkable bank-to-bank `BridgeDeck` (`wooden_bridge.png`) overriding pond collision with corner-post collision only.
-- **2.5D Lambertian Normal Lighting, Sun Controller & Dynamic Sprite-Copy `ShadowCaster`**
-  - `WorldLighting` (`scripts/environment/lighting.gd`) + `DayNightController` (`scripts/environment/day_night.gd`) driving directional Lambertian diffuse lighting (`2*C - 1`, `max(dot(N, L), 0)`), cool blue-teal ambient shadow tint, warm `PointLight2D` attenuation, light-culling masks, and **`F4`** live sun preset/orbit toggling (`Morning -> Noon -> Sunset -> Orbiting`).
-  - Reusable `ShadowCaster` (`scripts/environment/shadow_caster.gd`) cloning active frames/textures onto `GroundLayer/DynamicShadows` pivoted cleanly at foot anchors and skewed dynamically by the global sun vector.
+- **2.5D Lambertian Normal Lighting, Night Mode & Multi-Light `ShadowCaster`**
+  - `WorldLighting` (`scripts/environment/lighting.gd`) + `DayNightController` (`scripts/environment/day_night.gd`) + `WeatherController` (`scripts/environment/weather.gd`) supporting **`F4`** `Morning -> Noon -> Evening -> Night -> Orbiting` and **`F5`** `Rain Mode` (diagonal rain streaks, pond/ground splash ripples, overcast shadow softening, campfire rain steam).
+  - Reusable `ShadowCaster` (`scripts/environment/shadow_caster.gd`) rendering base-locked directional shadows, soft ground-contact AO ovals, diagonal post-slope shear on fences, proximity directional fade near `PointLight2D`s, and secondary local light-cast shadows at Night/Evening.
+- **Expanded Pond, Flush Dock & Deep-Water Swimming Physics (`WaterSurface`, `water_animated.gdshader`, `PrototypePlayer`)**
+  - Seamless 16-tile pond with deep ocean-teal core to shallow cyan bank gradient, flush shoreline `BridgeDeck` dock planks overriding water depth, shallow shoreline wading, and automatic deep-water `Swimming` state (submerged leg clip behind concentric ripple collars, gentle vertical bobbing, and swim speed scaling).
 - **Isonomicon Oklab Shader Pipeline & Curated Assets ([tommyettinger/isonomicon](https://github.com/tommyettinger/isonomicon), Apache-2.0)**
   - `shaders/terrain_cube_oklab.gdshader`: Perceptual Oklab cube-face tonal shaping + cool crevice shading and crisp `Nearest` snapping for all `64x64` isometric blocks.
   - `shaders/isonomicon_oklab.gdshader`: Godot 4 port of `ShaderUtils.stuffSelectFragment` decoding palette-indexed LAB animation sheets (`fire_lab_sheet.png`) live against `ColorGuardMasterPalette.png` on the animated **Campfire** hearth (`scenes/objects/campfire.tscn`).

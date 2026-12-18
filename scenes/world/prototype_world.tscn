@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/prototype_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/terrain_renderer.gd" id="2_terrain"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/world/bridge_deck.gd" id="8_bridge"]
 [ext_resource type="Script" path="res://scripts/environment/lighting.gd" id="9_lighting"]
 [ext_resource type="Script" path="res://scripts/environment/day_night.gd" id="10_daynight"]
+[ext_resource type="Script" path="res://scripts/environment/weather.gd" id="11_weather"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shadows"]
 light_mode = 1
@@ -63,3 +64,6 @@ script = ExtResource("4_sorter")
 [node name="SortDiagnostics" type="Node2D" parent="ForegroundLayer" node_paths=PackedStringArray("depth_sorter")]
 script = ExtResource("6_diag")
 depth_sorter = NodePath("../../SortableEntities")
+
+[node name="WeatherController" type="Node2D" parent="ForegroundLayer"]
+script = ExtResource("11_weather")

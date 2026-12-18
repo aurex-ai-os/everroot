@@ -104,8 +104,8 @@ const VEGETATION_SPECS: Dictionary = {
 	},
 	"hollow_stump": {
 		"path": "res://assets/vegetation/hollow_stump.png",
-		"offset": Vector2(-33.83, -52.0),
-		"shadow_scale": Vector2(0.94, 0.80),
+		"offset": Vector2(-33.83, -51.5),
+		"shadow_scale": Vector2(1.44, 0.96),
 		"shadow_pos": Vector2(4.0, 2.5),
 		"sway": 0.0,
 	},
@@ -161,7 +161,7 @@ const TREE_COLLISION_RADII: Dictionary = {
 	"spruce_dark": 0.18,
 	"autumn_oak": 0.18,
 	"gnarled_mushroom_tree": 0.20,
-	"hollow_stump": 0.24,
+	"hollow_stump": 0.46,
 	"blossom_tree": 0.18,
 	"berry_bush": 0.18,
 	"fern_clump": 0.12,
@@ -172,38 +172,40 @@ const TREE_COLLISION_RADII: Dictionary = {
 const PROP_SPECS: Dictionary = {
 	"bare_bear": {
 		"path": "res://assets/environment/bare_bear.png",
-		"offset": Vector2(-13.0, -28.0),
-		"shadow_scale": Vector2(0.86, 0.68),
+		"offset": Vector2(-13.0, -27.5),
+		"shadow_scale": Vector2(0.76, 0.56),
 		"shadow_pos": Vector2(5.0, 2.5),
-		"radius": 0.20,
+		"radius": 0.26,
 	},
 	"ancient_ruin": {
 		"path": "res://assets/environment/ancient_ruin.png",
-		"offset": Vector2(-26.0, -43.0),
-		"shadow_scale": Vector2(1.42, 1.08),
+		"offset": Vector2(-26.0, -45.0),
+		"shadow_scale": Vector2(1.38, 0.96),
 		"shadow_pos": Vector2(8.0, 4.0),
-		"radius": 0.34,
+		"radius": 0.44,
 	},
 	"wooden_crate": {
 		"path": "res://assets/environment/wooden_crate.png",
-		"offset": Vector2(-10.0, -16.67),
-		"shadow_scale": Vector2(0.56, 0.44),
+		"offset": Vector2(-10.0, -15.0),
+		"shadow_scale": Vector2(0.50, 0.36),
 		"shadow_pos": Vector2(3.5, 2.0),
-		"radius": 0.14,
+		"radius": 0.24,
 	},
 	"wooden_sign": {
 		"path": "res://assets/environment/wooden_sign.png",
 		"offset": Vector2(-13.33, -36.5),
-		"shadow_scale": Vector2(0.45, 0.36),
+		"shadow_scale": Vector2(0.42, 0.34),
 		"shadow_pos": Vector2(3.5, 2.0),
-		"radius": 0.10,
+		"radius": 0.16,
 	},
 	"wooden_fence": {
 		"path": "res://assets/environment/wooden_fence.png",
-		"offset": Vector2(-36.0, -44.0),
-		"shadow_scale": Vector2(1.10, 0.56),
+		"offset": Vector2(-36.0, -39.33),
+		"shadow_scale": Vector2(1.48, 0.38),
+		"ao_rot": -26.57,
+		"slope": -0.5,
 		"shadow_pos": Vector2(4.0, 2.5),
-		"radius": 0.22,
+		"radius": 0.28,
 	},
 	"wooden_bridge": {
 		"path": "res://assets/environment/wooden_bridge.png",
@@ -228,7 +230,7 @@ const PROP_SPECS: Dictionary = {
 @export var collision_radius_grid: float = 0.24
 
 var _footprint_body: StaticBody2D
-var _footprint_shape: CollisionShape2D
+var _footprint_poly: CollisionPolygon2D
 
 @onready var _shadow: Sprite2D = $GroundShadow
 @onready var _sprite: Sprite2D = $VisualSprite
@@ -389,6 +391,65 @@ func get_collision_circle() -> Dictionary:
 	}
 
 
+## Returns base-accurate ground-contact footprint in logical grid space for sliding collision.
+func get_collision_footprint() -> Dictionary:
+	if category == Category.PROP and vegetation_id == "wooden_fence":
+		var span: float = 0.92 * visual_scale
+		return {
+			"shape": "segment",
+			"a": grid_position + Vector2(0.0, -span),
+			"b": grid_position + Vector2(0.0, span),
+			"radius": 0.16 * visual_scale,
+		}
+	if category == Category.TREE and vegetation_id == "hollow_stump":
+		return {
+			"shape": "ellipse",
+			"pos": grid_position,
+			"rx": 0.48 * visual_scale,
+			"ry": 0.44 * visual_scale,
+		}
+	return {
+		"shape": "ellipse",
+		"pos": grid_position,
+		"rx": collision_radius_grid,
+		"ry": collision_radius_grid,
+	}
+
+
+## Returns ground-contact ambient occlusion oval spec for ShadowCaster.
+func get_ao_spec() -> Dictionary:
+	if category == Category.TREE:
+		var resolved_id: String = vegetation_id if VEGETATION_SPECS.has(vegetation_id) else "pine_olive"
+		match resolved_id:
+			"hollow_stump":
+				return {"scale": Vector2(1.44, 0.96) * visual_scale, "rot_deg": 0.0, "alpha": 0.38}
+			"pine_autumn":
+				return {"scale": Vector2(0.92, 0.62) * visual_scale, "rot_deg": 0.0, "alpha": 0.34}
+			"pine_sapling":
+				return {"scale": Vector2(0.56, 0.38) * visual_scale, "rot_deg": 0.0, "alpha": 0.32}
+			_:
+				return {"scale": Vector2(0.78, 0.54) * visual_scale, "rot_deg": 0.0, "alpha": 0.34}
+	if category == Category.PROP:
+		var pid: String = vegetation_id if PROP_SPECS.has(vegetation_id) else "wooden_crate"
+		var pspec: Dictionary = PROP_SPECS[pid]
+		return {
+			"scale": (pspec["shadow_scale"] as Vector2) * visual_scale,
+			"rot_deg": float(pspec.get("ao_rot", 0.0)),
+			"alpha": 0.38,
+		}
+	if size_variant == SizeVariant.LARGE:
+		return {"scale": Vector2(1.00, 0.72) * visual_scale, "rot_deg": 0.0, "alpha": 0.36}
+	return {"scale": Vector2(0.58, 0.42) * visual_scale, "rot_deg": 0.0, "alpha": 0.34}
+
+
+## Returns base line screen slope (dy/dx) for angled isometric props so shadows lock to all posts.
+func get_shadow_ground_slope() -> float:
+	if category == Category.PROP and vegetation_id == "wooden_fence":
+		var slope: float = float(PROP_SPECS["wooden_fence"].get("slope", -0.5))
+		return -slope if flip_horizontal else slope
+	return 0.0
+
+
 func _sync_physics_collider() -> void:
 	if not is_in_group("world_colliders"):
 		add_to_group("world_colliders")
@@ -398,18 +459,36 @@ func _sync_physics_collider() -> void:
 			_footprint_body = StaticBody2D.new()
 			_footprint_body.name = "FootprintBody"
 			add_child(_footprint_body)
-	if _footprint_shape == null:
-		_footprint_shape = _footprint_body.get_node_or_null("FootprintShape") as CollisionShape2D
-		if _footprint_shape == null:
-			_footprint_shape = CollisionShape2D.new()
-			_footprint_shape.name = "FootprintShape"
-			_footprint_shape.shape = CircleShape2D.new()
-			_footprint_body.add_child(_footprint_shape)
-	var circle := _footprint_shape.shape as CircleShape2D
-	if circle != null:
-		circle.radius = maxf(2.0, collision_radius_grid * 32.0)
-	_footprint_shape.disabled = collision_radius_grid <= 0.001
-	# Clear default physical body layers so only explicit world_colliders check blocks player cleanly
+	if _footprint_poly == null:
+		_footprint_poly = _footprint_body.get_node_or_null("FootprintPoly") as CollisionPolygon2D
+		if _footprint_poly == null:
+			_footprint_poly = CollisionPolygon2D.new()
+			_footprint_poly.name = "FootprintPoly"
+			_footprint_body.add_child(_footprint_poly)
+
+	var fp: Dictionary = get_collision_footprint()
+	var pts := PackedVector2Array()
+	if str(fp.get("shape", "ellipse")) == "segment":
+		var a_local: Vector2 = (fp["a"] as Vector2) - grid_position
+		var b_local: Vector2 = (fp["b"] as Vector2) - grid_position
+		var r: float = float(fp.get("radius", 0.16))
+		for grid_pt in [
+			a_local + Vector2(-r, -r),
+			a_local + Vector2(r, -r),
+			b_local + Vector2(r, r),
+			b_local + Vector2(-r, r),
+		]:
+			pts.append(IsoCoordinates.grid_to_screen(grid_pt))
+		_footprint_poly.disabled = false
+	else:
+		var rx: float = float(fp.get("rx", collision_radius_grid))
+		var ry: float = float(fp.get("ry", collision_radius_grid))
+		_footprint_poly.disabled = rx <= 0.001 or ry <= 0.001
+		if not _footprint_poly.disabled:
+			for i in range(10):
+				var ang: float = TAU * float(i) / 10.0
+				pts.append(IsoCoordinates.grid_to_screen(Vector2(cos(ang) * rx, sin(ang) * ry)))
+	_footprint_poly.polygon = pts
 	_footprint_body.collision_layer = 0
 	_footprint_body.collision_mask = 0
 

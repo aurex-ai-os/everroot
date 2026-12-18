@@ -59,4 +59,4 @@ theme_override_colors/font_shadow_color = Color(0.0392157, 0.0509804, 0.0470588,
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 8
-text = "WASD/Arrows: Move  |  Shift: Run  |  Wheel: Zoom  |  F1: Debug  |  F2: Grid  |  F3: Sort  |  F4: Sun"
+text = "WASD/Arrows: Move  |  Shift: Run  |  Wheel: Zoom  |  F1: Debug  |  F2: Grid  |  F3: Sort  |  F4: Sun  |  F5: Rain"

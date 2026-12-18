@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.8.0] - 2026-12-18
+
+### Added
+- **Rain Mode (`scripts/environment/weather.gd`, Hotkey `F5`)**:
+  - Added `WeatherController` managing viewport-tracking diagonal `GPUParticles2D` rain streaks, pooled isometric splash ripple rings across pond water and dirt/stone tiles (`WaterSurface.set_rain_intensity()`), cool overcast ambient & atmospheric grading (`WorldLighting.set_weather_overcast()`, `shaders/warm_atmosphere.gdshader`), softened sun shadows, and rain-dimmed flickering campfires with subtle steam particles.
+- **Night Mode & Multi-Light Shadow Blending (`scripts/environment/lighting.gd`, `scripts/environment/shadow_caster.gd`)**:
+  - Extended `F4` sun cycle to `Morning -> Noon -> Evening -> Night -> Orbiting`, introducing a readable deep indigo/midnight blue ambient & silver moonlight pass with boosted warm `PointLight2D` beacon/campfire halos.
+  - Added proximity attenuation of directional sun shadows inside local `PointLight2D` radii plus a faint secondary shadow cast away from the nearest bright campfire/lantern/shrine at Night and Evening.
+- **Deep Pond Swimming & Floating Mechanics (`scripts/player/prototype_player.gd`, `shaders/entity_lit.gdshader`)**:
+  - Expanded SW pond basin (`>= 16` seamless water tiles with deep ocean-teal core to shallow cyan bank gradient) and removed hard shoreline walls so players wade off shore or off the end of the dock into deep water, transitioning smoothly into **`Swimming`** (lower legs submerged/clipped cleanly beneath animated concentric ripple collars, buoyant vertical sine bobbing, reduced swim speed, and smooth dry recovery onto shore or `BridgeDeck`).
+
+### Fixed
+- **Grounded Base-Locked Shadows & Ambient Occlusion Contact Ovals**: Added ground-hugging soft cool AO ovals beneath every `ShadowCaster`, calibrated exact ground-contact offsets across `hollow_stump`, `campfire_cauldron`, `campfire_stonepit`, `wooden_crate`, `stone_shrine`, and `wooden_fence`, and added diagonal ground-slope shear (`get_shadow_ground_slope() = -0.5`) so all 4 fence posts lock cleanly onto their shadow bases.
+- **Base-Accurate Collision Footprints**: Upgraded `FootprintBody` colliders (`CollisionPolygon2D`) and `PrototypePlayer._resolve_object_collisions()` to resolve isometric ellipse/diamond footprints (`hollow_stump` roots, campfire rings, crate, shrine pedestal) and diagonal capsule segments (`wooden_fence` full 2-tile span) cleanly against the player's foot collider (**161 / 161** tests passing, `60.0` avg FPS).
+
 ## [0.7.1] - 2026-12-18
 
 ### Added

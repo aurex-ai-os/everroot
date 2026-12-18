@@ -159,3 +159,21 @@ Note on test environment: The installed engine on this workstation is `Godot 4.8
   - Total: **149 / 149 Passed**, 0 failures.
 - **Live OpenGL Verification (`DISPLAY=:1`, NVIDIA RTX 3050)**:
   - `90` rendered frames in `1.497s` (**60.1 avg FPS**), zero script/shader errors, `33/33` active `ShadowCaster` sprites (zero orphaned duplicates), `0.0 px` player shadow anchor drift, dock walkability verified at `(-2.5, 5.0)` above water with dry feet, and staggered per-tree wind + shadow sway verified live.
+
+---
+
+## 11. Grounded AO Shadows, Footprint Colliders, Pond Swimming, Rain & Night Mode (`v0.8.0`)
+
+### Changes Implemented
+- **Grounded Base-Locked Shadows & AO Contact Ovals (`scripts/environment/shadow_caster.gd`)**: Added ground-contact AO ovals directly beneath every `ShadowCaster`, locked base offsets on `hollow_stump`, `campfire_cauldron`, `campfire_stonepit`, `wooden_crate`, `stone_shrine`, and `wooden_fence`, and added `get_shadow_ground_slope()` (`-0.5`) so diagonal fence posts align flush to their shadows.
+- **Isometric Footprint Collision (`scripts/objects/prototype_object.gd`, `scripts/objects/landmark_light.gd`, `scripts/player/prototype_player.gd`)**: Upgraded `FootprintBody` (`CollisionPolygon2D`) and sliding resolution for isometric ellipses (`stump`, `campfire`, `crate`, `shrine`) and capsule segments (`wooden_fence` full span).
+- **Expanded Pond, Flush Dock & Deep-Water Swimming (`scripts/world/island_layout.gd`, `scripts/world/terrain_renderer.gd`, `shaders/water_animated.gdshader`, `shaders/entity_lit.gdshader`)**: Expanded pond to 16 cohesive water tiles with deep-to-shallow depth shading, seated `BridgeDeck` flush at dirt bank `(-2.5, 1.5)` across open water, and implemented `FLOATING / SWIMMING` state with submerged leg clip, gentle vertical bobbing, ripple rings, and speed scaling.
+- **Rain Mode (`F5`) & Night Mode (`F4`) (`scripts/environment/weather.gd`, `scripts/environment/lighting.gd`)**: Added toggleable `WeatherController` (`GPUParticles2D` diagonal rain streaks, pond/land splash ripples, overcast dimming/desaturation, campfire steam) and readable deep indigo `Night` mode with multi-light shadow fading + secondary light-cast shadows.
+
+### Latest Verification Results (`v0.8.0`)
+- **Automated Test Suite** (`godot --headless --path /home/hell/everroot --script tests/run_tests.gd`):
+  - `TestIsoCoordinates`: **46 / 46 Passed**
+  - `TestPhase1Systems`: **115 / 115 Passed**
+  - Total: **161 / 161 Passed**, 0 failures.
+- **Live OpenGL Verification (`DISPLAY=:1`, NVIDIA RTX 3050)**:
+  - **60.0 avg FPS** clear Morning (`90` frames) and **60.0 avg FPS** Night + Rain (`60` frames), zero script/shader errors, deep-pond `Swimming` verified at `(-3.80, 4.75)` (`depth=0.73`), and multi-light campfire shadows + splash ripples confirmed visually.

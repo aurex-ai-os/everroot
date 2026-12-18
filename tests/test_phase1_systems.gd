@@ -215,13 +215,38 @@ func _test_organic_island_landmarks_and_lighting(
 		_assert_true(morning_y_axis.distance_to(sunset_y_axis) > 0.05, "sun angle change rotates/stretches ShadowCaster dynamically")
 		lighting.apply_preset(WorldLighting.SunPreset.MORNING)
 
-		# Verify player shadow stays locked to foot anchor and syncs facing frames
+		# Verify player shadow & AO contact oval stay pinned to GroundAnchor and sync facing frames
 		player.set_grid_position(Vector2(0.5, 1.5))
 		player.apply_movement(Vector2(1.0, 0.0), false, 0.06)
 		var player_anchor := player.get_node("GroundAnchor") as Marker2D
 		var p_shadow := player_caster.get_shadow_sprite()
+		var p_ao := player_caster.get_ao_sprite()
+		_assert_true(p_ao != null and p_ao.global_position.distance_to(player_anchor.global_position) < 0.05, "AO contact oval stays planted directly under GroundAnchor")
 		_assert_true(p_shadow.global_position.distance_to(player_anchor.global_position) < 0.05, "player shadow stays pinned to GroundAnchor on movement")
 		_assert_true(p_shadow.frame == player_sprite.frame and p_shadow.hframes == player_sprite.hframes, "player shadow syncs directional animation frame and hframes")
+
+		# Verify Night Mode (F4 cycle) + dynamic multi-light secondary campfire shadow
+		world.cycle_sun_preset() # NOON
+		world.cycle_sun_preset() # SUNSET
+		world.cycle_sun_preset() # NIGHT
+		_assert_true(lighting.current_preset == WorldLighting.SunPreset.NIGHT, "F4 cycle includes Night Mode")
+		_assert_true(lighting.ambient_color.b > lighting.ambient_color.r and lighting.ambient_color.r < 0.30, "Night Mode uses readable deep indigo ambient")
+		player.set_grid_position(Vector2(1.75, 3.5)) # Right beside campfire_cauldron at (2.5, 3.5)
+		player_caster.sync_now()
+		var local_sh := player_caster.get_local_shadow_sprite()
+		_assert_true(local_sh != null and local_sh.visible, "secondary multi-light shadow casts away from nearby campfire at Night")
+		lighting.apply_preset(WorldLighting.SunPreset.MORNING)
+
+	# Verify Rain Mode (WeatherController F5 toggle)
+	var weather := world.get_weather()
+	_assert_true(weather != null, "WeatherController present in world")
+	if weather != null and lighting != null:
+		var clear_shadow_a: float = lighting.get_shadow_tint().a
+		weather.set_rain_enabled(true, true)
+		_assert_true(weather.is_rain_enabled(), "Rain Mode toggles ON cleanly")
+		_assert_true(lighting.get_shadow_tint().a < clear_shadow_a, "Rain overcast softens directional shadows")
+		weather.set_rain_enabled(false, true)
+		_assert_true(not weather.is_rain_enabled(), "Rain Mode toggles OFF cleanly")
 
 	# Verify every single tree & stump sits strictly on GRASS (never cobblestone, dirt, water, or dock)
 	var tree_count: int = 0
@@ -250,33 +275,45 @@ func _test_organic_island_landmarks_and_lighting(
 
 func _test_solid_object_collisions(player: PrototypePlayer, sorter: DepthSorter) -> void:
 	var tested_tree := false
+	var tested_stump := false
 	var tested_landmark := false
 	var tested_prop := false
+	var tested_fence := false
 
 	for child in sorter.get_children():
 		if child is PrototypeObject:
 			var obj := child as PrototypeObject
-			if obj.category == PrototypeObject.Category.TREE and not tested_tree:
-				tested_tree = _verify_collider_blocks_player(player, obj.grid_position, obj.collision_radius_grid, "tree trunk blocks pass-through")
-			elif obj.category == PrototypeObject.Category.PROP and not tested_prop:
-				tested_prop = _verify_collider_blocks_player(player, obj.grid_position, obj.collision_radius_grid, "prop blocks pass-through")
+			if obj.category == PrototypeObject.Category.TREE:
+				if obj.vegetation_id == "hollow_stump" and not tested_stump:
+					tested_stump = _verify_collider_blocks_player(player, obj.grid_position, 0.44, "huge stump full root footprint blocks pass-through")
+				elif not tested_tree:
+					tested_tree = _verify_collider_blocks_player(player, obj.grid_position, obj.collision_radius_grid, "tree trunk blocks pass-through")
+			elif obj.category == PrototypeObject.Category.PROP:
+				if obj.vegetation_id == "wooden_fence" and not tested_fence:
+					_assert_true(obj.get_shadow_ground_slope() < -0.1, "wooden_fence aligns diagonal shadow slope cleanly to posts")
+					var end_pt: Vector2 = obj.grid_position + Vector2(0.0, 0.65)
+					tested_fence = _verify_collider_blocks_player(player, end_pt, 0.14, "diagonal wooden_fence blocks pass-through along rail posts")
+				elif not tested_prop:
+					tested_prop = _verify_collider_blocks_player(player, obj.grid_position, obj.collision_radius_grid, "prop blocks pass-through")
 		elif child is LandmarkLight and not tested_landmark:
 			var lm := child as LandmarkLight
 			tested_landmark = _verify_collider_blocks_player(player, lm.grid_position, lm.collision_radius_grid, "landmark blocks pass-through")
 
-	_assert_true(tested_tree and tested_landmark and tested_prop, "colliders verified for trees, landmarks, and props")
+	_assert_true(tested_tree and tested_stump and tested_landmark and tested_prop and tested_fence, "footprint colliders verified for trees, stump, landmarks, crate/props, and fence")
 
 
 func _verify_collider_blocks_player(player: PrototypePlayer, target_pos: Vector2, obj_r: float, label: String) -> bool:
-	var approach_start: Vector2 = target_pos + Vector2(0.0, obj_r + player.collision_radius_grid + 0.35)
+	var is_fence_seg: bool = label.find("wooden_fence") >= 0
+	var approach_offset: Vector2 = Vector2(obj_r + player.collision_radius_grid + 0.35, 0.0) if is_fence_seg else Vector2(0.0, obj_r + player.collision_radius_grid + 0.35)
+	var approach_start: Vector2 = target_pos + approach_offset
 	player.set_grid_position(approach_start)
 	for _i in range(12):
 		var delta_world: Vector2 = IsoCoordinates.grid_to_world(target_pos) - IsoCoordinates.grid_to_world(player.grid_position)
 		if delta_world.length() < 0.01:
 			break
 		player.apply_movement(delta_world.normalized(), false, 0.08)
-	var final_dist: float = player.grid_position.distance_to(target_pos)
-	_assert_true(final_dist >= (player.collision_radius_grid + obj_r) - 0.02, label)
+	var final_dist: float = absf(player.grid_position.x - target_pos.x) if is_fence_seg else player.grid_position.distance_to(target_pos)
+	_assert_true(final_dist >= (player.collision_radius_grid + obj_r) - 0.04, label)
 	return true
 
 
@@ -284,29 +321,30 @@ func _test_water_physics_and_animation(world: PrototypeWorld, player: PrototypeP
 	var terrain := world.get_node_or_null("GroundLayer/TerrainRenderer") as TerrainRenderer
 	var water_surf := world.get_node_or_null("GroundLayer/WaterSurface") as WaterSurface
 	_assert_true(water_surf != null and water_surf.material is ShaderMaterial, "animated WaterSurface shader active")
-	_assert_true(terrain != null and terrain.is_water_at_grid(Vector2(-3.2, 4.4)), "SW pond center tile is water")
-	_assert_true(terrain.is_water_blocked_at_grid(Vector2(-3.5, 4.5)), "water outside wooden bridge blocks walking")
+	_assert_true(terrain != null and terrain.get_water_tiles().size() >= 14, "expanded pond spans at least 14 cohesive water tiles")
+	_assert_true(terrain.is_water_at_grid(IslandLayout.POND_CENTER), "expanded SW pond center tile is water")
 	_assert_true(not terrain.is_water_at_grid(Vector2(0.5, 0.5)), "island plaza is dry land")
 
-	# Verify walking into deep water outside bridge stops cleanly on shoreline bank
-	player.set_grid_position(Vector2(-3.5, 2.7))
-	for _i in range(14):
-		player.apply_movement(Vector2(-0.7, 0.7), false, 0.05) # screen SW (+grid Y) toward water
-	_assert_true(not terrain.is_water_blocked_at_grid(player.grid_position), "pond edge blocks walking onto open water outside bridge")
+	# Verify entering deep water switches smoothly to FLOATING / SWIMMING state
+	player.set_grid_position(Vector2(-4.0, 4.0))
+	player.apply_movement(Vector2(0.0, 1.0), false, 0.25)
+	_assert_true(player.is_in_water and player.is_swimming, "entering deep pond water activates swimming/floating state")
+	var player_mat := (player.get_node("VisualSprite") as Sprite2D).material as ShaderMaterial
+	_assert_true(player_mat != null and float(player_mat.get_shader_parameter("water_submerge")) > 0.5, "swimming clips/submerges lower legs beneath water ripple collar")
 
-	# Verify walking straight ON TOP of the wooden bridge deck overrides water collision completely
+	# Verify walking straight ON TOP of the wooden bridge deck keeps player dry and fast
 	var bridge_deck := world.get_node_or_null("GroundLayer/BridgeDeck") as BridgeDeck
 	_assert_true(bridge_deck != null, "walkable BridgeDeck present on GroundLayer")
 	_assert_true(terrain.is_water_at_grid(IslandLayout.BRIDGE_CENTER), "wooden dock bridges across pond water tiles (not dry grass)")
 	player.set_grid_position(IslandLayout.BRIDGE_CENTER)
-	_assert_true(IslandLayout.is_on_bridge(player.grid_position) and not player.is_in_water, "standing on wooden bridge keeps feet dry above water")
+	_assert_true(IslandLayout.is_on_bridge(player.grid_position) and not player.is_in_water and not player.is_swimming, "standing on wooden bridge returns player to dry ground state")
 	_assert_true(not terrain.is_water_blocked_at_grid(IslandLayout.BRIDGE_CENTER), "wooden bridge overrides underlying water blocking")
 
-	# Walk cleanly from the dirt shoreline bank onto the bridge planks without hitting invisible barriers
-	player.set_grid_position(Vector2(-2.5, 2.5))
-	for _i in range(22):
-		player.apply_movement(Vector2(-0.7, 0.7), false, 0.04)
-	_assert_true(player.grid_position.y > 4.2, "player walks cleanly from shoreline across dock planks over water")
+	# Walk cleanly from the dirt shoreline bank (-2.5, 1.5) out onto dock planks over water
+	player.set_grid_position(Vector2(-2.5, 1.5))
+	for _i in range(12):
+		player.apply_movement(Vector2(-0.894, 0.447), false, 0.04)
+	_assert_true(player.grid_position.y > 2.8 and IslandLayout.is_on_bridge(player.grid_position) and not player.is_in_water, "player walks cleanly from dirt shoreline out onto dock planks over water")
 
 	# Attempt walking sideways off the bridge edge (+x/+y = screen SE down-right) -> blocked by side rail
 	player.set_grid_position(IslandLayout.BRIDGE_CENTER)

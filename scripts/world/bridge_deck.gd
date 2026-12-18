@@ -52,11 +52,11 @@ func _draw() -> void:
 		return
 	# Subtle cool shadows on water beneath the two-tile bridge deck
 	draw_colored_polygon(
-		IsoCoordinates.get_tile_diamond(Vector2i(-3, 3)),
-		Color(0.05, 0.14, 0.16, 0.13)
+		IsoCoordinates.get_tile_diamond(Vector2i(-3, 2)),
+		Color(0.05, 0.14, 0.16, 0.14)
 	)
 	draw_colored_polygon(
-		IsoCoordinates.get_tile_diamond(Vector2i(-3, 4)),
-		Color(0.05, 0.14, 0.16, 0.13)
+		IsoCoordinates.get_tile_diamond(Vector2i(-3, 3)),
+		Color(0.05, 0.14, 0.16, 0.14)
 	)
 	draw_texture_rect(_bridge_tex, Rect2(_draw_pos, _draw_size), false, Color.WHITE)

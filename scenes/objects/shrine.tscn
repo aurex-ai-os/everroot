@@ -36,13 +36,15 @@ light_mode = 1
 script = ExtResource("1_lm")
 diffuse_path = "res://assets/environment/stone_shrine.png"
 normal_path = "res://assets/environment/stone_shrine_n.png"
-sprite_offset = Vector2(-26.0, -72.0)
+sprite_offset = Vector2(-26.0, -70.0)
 shadow_scale = Vector2(1.0, 0.8)
 shadow_offset = Vector2(7, 4)
-base_light_energy = 1.2
-pulse_amplitude = 0.08
-pulse_speed = 2.0
-collision_radius_grid = 0.28
+ao_scale = Vector2(0.95, 0.66)
+ao_alpha = 0.4
+base_light_energy = 1.35
+pulse_amplitude = 0.12
+pulse_speed = 1.8
+collision_radius_grid = 0.36
 light_local_pos = Vector2(0, -34)
 
 [node name="VisualSprite" type="Sprite2D" parent="."]
@@ -50,7 +52,7 @@ material = SubResource("ShaderMaterial_shrine_lit")
 texture = SubResource("CanvasTexture_shrine")
 centered = false
 scale = Vector2(0.333333, 0.333333)
-offset = Vector2(-78.0, -216.0)
+offset = Vector2(-78.0, -210.0)
 
 [node name="EmissiveHalo" type="Sprite2D" parent="."]
 light_mask = 4

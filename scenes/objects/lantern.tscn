@@ -39,9 +39,12 @@ normal_path = "res://assets/environment/lantern_post_n.png"
 sprite_offset = Vector2(-5.33, -57.33)
 shadow_scale = Vector2(0.58, 0.46)
 shadow_offset = Vector2(5, 3)
-base_light_energy = 1.05
+ao_scale = Vector2(0.42, 0.32)
+ao_alpha = 0.36
+base_light_energy = 1.25
 pulse_amplitude = 0.06
 pulse_speed = 3.1
+collision_radius_grid = 0.18
 
 [node name="VisualSprite" type="Sprite2D" parent="."]
 material = SubResource("ShaderMaterial_lantern_lit")
