@@ -17,6 +17,7 @@ extends Node2D
 @export var pulse_speed: float = 2.1
 @export var light_phase: float = 0.0
 @export var collision_radius_grid: float = 0.34
+@export var light_local_pos: Vector2 = Vector2(0.0, -24.0)
 
 var _footprint_body: StaticBody2D
 var _footprint_shape: CollisionShape2D
@@ -25,6 +26,7 @@ const HD_ASSET_SCALE: float = 3.0
 
 @onready var _sprite: Sprite2D = $VisualSprite
 @onready var _ground_anchor: Marker2D = $GroundAnchor
+@onready var _halo: Sprite2D = get_node_or_null("EmissiveHalo")
 @onready var _light: PointLight2D = $GlowLight
 
 
@@ -101,4 +103,8 @@ func _apply_visual() -> void:
 	_sprite.offset = sprite_offset * HD_ASSET_SCALE
 	if _light != null:
 		_light.energy = base_light_energy
+		if light_local_pos != Vector2.ZERO:
+			_light.position = light_local_pos
+	if _halo != null and light_local_pos != Vector2.ZERO:
+		_halo.position = light_local_pos
 	_sync_physics_collider()

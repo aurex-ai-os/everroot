@@ -8,9 +8,9 @@ Everroot combines smooth hand-painted `3x` HD diorama artwork with `canvas_items
 
 ## Preview
 
-| 1.00x HD Gameplay View (Smooth Foliage, Oklab Cubes & Campfire) | Interactive Animated Water Physics & Ripples | 0.55x Full Island Overview |
+| 1.00x Gameplay View (Aligned Pines, Tripod Campfire & Lanterns) | Walkable Wooden Bridge & Cove Ripples | Full Island Overview |
 | :---: | :---: | :---: |
-| ![Gameplay Preview](documentation/screenshots/preview_1x.png) | ![Water Wading Physics](documentation/screenshots/preview_water_physics.png) | ![Island Overview](documentation/screenshots/preview_overview.png) |
+| ![Gameplay Preview](documentation/screenshots/preview_1x.png) | ![Walkable Bridge & Pond](documentation/screenshots/preview_bridge.png) | ![Island Overview](documentation/screenshots/preview_overview.png) |
 
 ---
 
@@ -21,7 +21,9 @@ Everroot combines smooth hand-painted `3x` HD diorama artwork with `canvas_items
   - Full support for positive, negative, zero, and fractional coordinates with floating-point round-trip accuracy.
 - **Cohesive Hand-Painted 2.5D Terrain & Organic Island (`IslandLayout`, `TerrainRenderer`)**
   - Organic carved floating island silhouette with stepped coves, a serene SW spring cove pond (`water_river`, `sand_shore`), eastern mineral rocky crags (`stone_rocky`), headlands, winding trails, and central stone shrine plaza.
-  - Beveled `64x64` isometric cube/slab tiles harmonized with the painted trees: 7 grass variants, 6 dirt/path variants, 5 stone/rocky variants, shore sand, serene water basin tiles, and micro-detail decals.
+  - Warm illustrated `64x32`-ratio isometric cube/slab tiles (`192x136` smooth HD): grass (plain, tufts, wildflowers, mushrooms), dirt paths & grass-border corners, weathered cobblestone, sandy cove shore, and seafoam water tiles.
+- **Illustrated Trees, Wildlife & Interactive Outpost Props**
+  - Hand-drawn `pine_autumn`, `pine_olive`, `pine_sapling`, detailed `hollow_stump`, `rock_small` / `rock_large`, `wooden_sign`, `wooden_fence`, tripod `campfire_cauldron`, `campfire_stonepit`, `lantern_stone`, `lantern_branch`, `lantern_post`, Cyan Crystal Shrine, woodland bear, mossy ruin, and walkable bank-to-bank `BridgeDeck` (`wooden_bridge.png`) with side-rail physics.
 - **Isonomicon Oklab Shader Pipeline & Curated Assets ([tommyettinger/isonomicon](https://github.com/tommyettinger/isonomicon), Apache-2.0)**
   - `shaders/terrain_cube_oklab.gdshader`: Perceptual Oklab cube-face tonal shaping + cool crevice shading and crisp `Nearest` snapping for all `64x64` isometric blocks.
   - `shaders/isonomicon_oklab.gdshader`: Godot 4 port of `ShaderUtils.stuffSelectFragment` decoding palette-indexed LAB animation sheets (`fire_lab_sheet.png`) live against `ColorGuardMasterPalette.png` on the animated **Campfire** hearth (`scenes/objects/campfire.tscn`).

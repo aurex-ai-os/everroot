@@ -27,6 +27,7 @@ enum TileKind {
 	STONE_ROCKY,
 	SAND_SHORE,
 	WATER_RIVER,
+	WATER_SHORE,
 }
 
 const CUBE_OKLAB_SHADER := preload("res://shaders/terrain_cube_oklab.gdshader")
@@ -82,6 +83,7 @@ func _load_textures() -> void:
 		TileKind.STONE_ROCKY: _make_canvas_tex("res://assets/terrain/stone_rocky"),
 		TileKind.SAND_SHORE: _make_canvas_tex("res://assets/terrain/sand_shore"),
 		TileKind.WATER_RIVER: _make_canvas_tex("res://assets/terrain/water_river"),
+		TileKind.WATER_SHORE: _make_canvas_tex("res://assets/terrain/water_shore"),
 	}
 	_decal_textures = {
 		"tuft_0": load("res://assets/terrain/decal_grass_tuft_0.png") as Texture2D,
@@ -137,7 +139,7 @@ func generate_terrain(
 				"tint": tint,
 				"pos": draw_origin,
 			})
-			if kind == TileKind.WATER_RIVER:
+			if kind == TileKind.WATER_RIVER or kind == TileKind.WATER_SHORE:
 				_water_tiles.append(coords)
 				_water_tile_set[coords] = true
 
@@ -146,7 +148,7 @@ func generate_terrain(
 
 
 func _draw() -> void:
-	var tile_draw_size := Vector2(_tile_size.x, _tile_size.x)
+	var tile_draw_size := Vector2(_tile_size.x, _tile_size.x * (136.0 / 192.0))
 	for tile in _tiles:
 		var tex: Texture2D = _tile_textures.get(tile["kind"])
 		if tex != null:
@@ -162,7 +164,7 @@ func _populate_micro_decals(kind_map: Dictionary, avoid_grid_positions: Array[Ve
 	for tile in _tiles:
 		var coords: Vector2i = tile["coords"]
 		var kind: int = tile["kind"]
-		if kind == TileKind.WATER_RIVER:
+		if kind == TileKind.WATER_RIVER or kind == TileKind.WATER_SHORE:
 			continue
 		var roll: float = _hash2(coords.x, coords.y, 509)
 		var rx: float = lerpf(0.22, 0.78, _hash2(coords.x, coords.y, 613))
@@ -187,26 +189,17 @@ func _populate_micro_decals(kind_map: Dictionary, avoid_grid_positions: Array[Ve
 			elif roll < 0.28:
 				decal_key = "leaves"
 		elif _is_stone(kind):
-			if roll < 0.15:
+			if roll < 0.08:
 				decal_key = "pebbles_1"
-			elif roll < 0.26:
+			elif roll < 0.14:
 				decal_key = "clover"
-		else:
-			# Break up every empty grass tile organically with rich varied micro-details
-			if roll < 0.20:
-				decal_key = "tuft_0" if roll < 0.10 else "tuft_1"
-			elif roll < 0.30:
+		elif kind == TileKind.GRASS_LIGHT or kind == TileKind.GRASS_MEDIUM or kind == TileKind.GRASS_DARK:
+			if roll < 0.08:
+				decal_key = "tuft_0" if roll < 0.04 else "tuft_1"
+			elif roll < 0.14:
 				decal_key = "clover"
-			elif roll < 0.38:
-				decal_key = "fern"
-			elif roll < 0.45:
-				decal_key = "flower_cream" if roll < 0.41 else "flower_gold"
-			elif roll < 0.51:
-				decal_key = "mushrooms"
-			elif roll < 0.58:
+			elif roll < 0.18:
 				decal_key = "leaves"
-			elif roll < 0.63:
-				decal_key = "pebbles_0"
 
 		if decal_key.is_empty():
 			continue
@@ -238,6 +231,11 @@ func _apply_transition_variant(coords: Vector2i, kind: int, kind_map: Dictionary
 		var grass_nw_s: bool = _is_grass(int(kind_map.get(coords + Vector2i(-1, 0), -1)))
 		if grass_nw_s and _hash2(coords.x, coords.y, 839) < 0.55:
 			return TileKind.STONE_EDGE_GRASS
+	elif kind == TileKind.WATER_RIVER:
+		var land_nw: bool = int(kind_map.get(coords + Vector2i(-1, 0), TileKind.WATER_RIVER)) != TileKind.WATER_RIVER
+		var land_ne: bool = int(kind_map.get(coords + Vector2i(0, -1), TileKind.WATER_RIVER)) != TileKind.WATER_RIVER
+		if land_nw or land_ne:
+			return TileKind.WATER_SHORE
 	return kind
 
 
@@ -260,12 +258,10 @@ func _pick_base_tile_kind(coords: Vector2i) -> int:
 	var spur_d: float = _distance_to_polyline(p, IslandLayout.SPUR_PATH_POINTS)
 	var wobble: float = 0.14 * sin(fx * 0.9 - fy * 0.7)
 	if minf(main_d, spur_d) < (0.88 + wobble):
-		if h < 0.45:
+		if h < 0.55:
 			return TileKind.DIRT_PACKED
-		if h < 0.72:
+		if h < 0.82:
 			return TileKind.DIRT_LIGHT
-		if h < 0.88:
-			return TileKind.DIRT_PEBBLES
 		return TileKind.DIRT_DARK
 
 	# Serene shallow spring pond & sandy shore nested at the SW carved bay
@@ -287,7 +283,9 @@ func _pick_base_tile_kind(coords: Vector2i) -> int:
 	var macro: float = sin(fx * 0.38 + cos(fy * 0.32)) * 0.65 + cos(fy * 0.42 - fx * 0.25) * 0.35
 	var patch: float = macro + (h - 0.5) * 0.55
 	if patch < -0.34:
-		return TileKind.GRASS_DARK if h < 0.6 else TileKind.GRASS_MOSSY
+		if h > 0.86:
+			return TileKind.GRASS_MOSSY
+		return TileKind.GRASS_DARK if h < 0.52 else TileKind.GRASS_CLOVER
 	if patch > 0.34:
 		return TileKind.GRASS_LIGHT
 	if h > 0.86:
@@ -304,8 +302,10 @@ func is_water_at_grid(grid_pos: Vector2) -> bool:
 	return _water_tile_set.has(cell)
 
 
-## Returns normalized water depth [0.0..1.0] at grid_pos (0.0 on dry land).
+## Returns normalized water depth [0.0..1.0] at grid_pos (0.0 on dry land or wooden bridge).
 func get_water_depth_at_grid(grid_pos: Vector2) -> float:
+	if IslandLayout.is_on_bridge(grid_pos):
+		return 0.0
 	if not is_water_at_grid(grid_pos):
 		return 0.0
 	var d: float = grid_pos.distance_to(Vector2(-3.2, 4.4))

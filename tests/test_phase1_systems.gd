@@ -172,17 +172,17 @@ func _test_organic_island_landmarks_and_lighting(
 	_assert_true(not IslandLayout.is_island_tile(Vector2i(10, 10)), "outer corner is outside island")
 
 	var landmarks: int = 0
-	var saw_oklab_flame := false
+	var saw_fire_shader := false
 	for child in sorter.get_children():
 		if child is LandmarkLight:
 			landmarks += 1
 			var lm := child as LandmarkLight
 			_assert_true(lm.get_node_or_null("GlowLight") is PointLight2D, "landmark has PointLight2D")
-			var flame := lm.get_node_or_null("FlameSprite") as Sprite2D
-			if flame != null and flame.material is ShaderMaterial:
-				saw_oklab_flame = true
-	_assert_true(landmarks >= 4, "shrine, campfire, and path lanterns present")
-	_assert_true(saw_oklab_flame, "isonomicon Oklab flame shader active on campfire")
+			var vis := lm.get_node_or_null("VisualSprite") as Sprite2D
+			if vis != null and vis.material is ShaderMaterial:
+				saw_fire_shader = true
+	_assert_true(landmarks >= 5, "shrine, campfires, and lanterns present")
+	_assert_true(saw_fire_shader, "flickering campfire flame shader active")
 
 	var props_count: int = 0
 	for child in sorter.get_children():
@@ -251,3 +251,11 @@ func _test_water_physics_and_animation(world: PrototypeWorld, player: PrototypeP
 	player.apply_movement(Vector2(1.0, 0.0), false, 0.16)
 	var water_dist: float = (player.grid_position - water_start).length()
 	_assert_true(water_dist < dry_dist * 0.85, "water wading slows movement via hydrodynamic drag")
+
+	var bridge_deck := world.get_node_or_null("GroundLayer/BridgeDeck") as BridgeDeck
+	_assert_true(bridge_deck != null, "walkable BridgeDeck present on GroundLayer")
+	player.set_grid_position(IslandLayout.BRIDGE_CENTER)
+	_assert_true(IslandLayout.is_on_bridge(player.grid_position) and not player.is_in_water, "standing on wooden bridge keeps feet dry above water")
+	# Attempt walking sideways off the bridge edge (+x/+y = screen SE down-right) -> blocked by side rail
+	player.apply_movement(Vector2(0.7, 0.7), false, 0.4)
+	_assert_true(player.grid_position.x <= IslandLayout.BRIDGE_WALK_X_MAX + 0.01, "bridge side railing prevents phasing off side of planks")

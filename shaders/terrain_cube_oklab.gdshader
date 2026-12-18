@@ -3,10 +3,10 @@ shader_type canvas_item;
 // Perceptual Oklab cube-terrain shader inspired by tommyettinger/isonomicon (ShaderUtils).
 // Smooth anti-aliased sampling paired with Oklab shadow/sunlight balance and normal maps.
 
-uniform float chroma_boost : hint_range(0.8, 1.35) = 1.08;
-uniform float highlight_compression : hint_range(0.0, 0.25) = 0.08;
-uniform float crevice_coolness : hint_range(0.0, 0.12) = 0.028;
-uniform vec3 crevice_warm_ink : source_color = vec3(0.16, 0.14, 0.11);
+uniform float chroma_boost : hint_range(0.8, 1.35) = 1.03;
+uniform float highlight_compression : hint_range(0.0, 0.25) = 0.03;
+uniform float crevice_coolness : hint_range(0.0, 0.12) = 0.015;
+uniform vec3 crevice_warm_ink : source_color = vec3(0.24, 0.18, 0.14);
 
 varying vec4 v_modulate;
 

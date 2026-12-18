@@ -17,6 +17,7 @@ Main (Node, GameManager)                       [scenes/main/main.tscn]
 │   ├── GroundLayer (Node2D)
 │   │   ├── TerrainRenderer (Node2D, TerrainRenderer)
 │   │   ├── WaterSurface (Node2D, WaterSurface)
+│   │   ├── BridgeDeck (Node2D, BridgeDeck)
 │   │   ├── GroundShadows (Node2D, GroundShadows)
 │   │   └── DebugGrid (Node2D, DebugGrid)
 │   ├── SortableEntities (Node2D, DepthSorter)

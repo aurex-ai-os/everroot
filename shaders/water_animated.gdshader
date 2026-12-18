@@ -7,9 +7,9 @@ uniform vec2 player_world_pos = vec2(-9999.0, -9999.0);
 uniform float player_in_water = 0.0;
 uniform float player_speed_norm = 0.0;
 
-uniform vec3 shallow_tint : source_color = vec3(0.20, 0.56, 0.68);
-uniform vec3 deep_tint : source_color = vec3(0.11, 0.34, 0.48);
-uniform vec3 foam_tint : source_color = vec3(0.76, 0.92, 0.95);
+uniform vec3 shallow_tint : source_color = vec3(0.34, 0.68, 0.61);
+uniform vec3 deep_tint : source_color = vec3(0.22, 0.50, 0.46);
+uniform vec3 foam_tint : source_color = vec3(0.86, 0.96, 0.93);
 
 varying vec2 v_world_pos;
 
@@ -84,7 +84,7 @@ void fragment() {
 	float wave_dy = (n2 - 0.5) * 0.20 + sin(v_world_pos.y * 0.24 - t * 1.9) * 0.08 + ripple_norm_dy;
 	vec3 nrm = normalize(vec3(wave_dx, wave_dy, 1.0));
 
-	COLOR = vec4(base_col, 0.78);
+	COLOR = vec4(base_col, 0.48);
 	NORMAL_MAP = nrm * 0.5 + 0.5;
 	NORMAL_MAP_DEPTH = 1.0;
 }

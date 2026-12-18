@@ -25,6 +25,27 @@ const VEGETATION_SPECS: Dictionary = {
 		"shadow_pos": Vector2(7.0, 4.0),
 		"sway": 1.0,
 	},
+	"pine_autumn": {
+		"path": "res://assets/vegetation/pine_autumn.png",
+		"offset": Vector2(-29.5, -114.0),
+		"shadow_scale": Vector2(1.12, 0.96),
+		"shadow_pos": Vector2(6.5, 3.8),
+		"sway": 0.9,
+	},
+	"pine_olive": {
+		"path": "res://assets/vegetation/pine_olive.png",
+		"offset": Vector2(-30.4, -96.3),
+		"shadow_scale": Vector2(0.96, 0.84),
+		"shadow_pos": Vector2(5.5, 3.2),
+		"sway": 0.9,
+	},
+	"pine_sapling": {
+		"path": "res://assets/vegetation/pine_sapling.png",
+		"offset": Vector2(-20.4, -64.3),
+		"shadow_scale": Vector2(0.68, 0.58),
+		"shadow_pos": Vector2(4.0, 2.4),
+		"sway": 0.8,
+	},
 	"oak_medium": {
 		"path": "res://assets/vegetation/oak_medium.png",
 		"offset": Vector2(-42.0, -91.0),
@@ -83,8 +104,8 @@ const VEGETATION_SPECS: Dictionary = {
 	},
 	"hollow_stump": {
 		"path": "res://assets/vegetation/hollow_stump.png",
-		"offset": Vector2(-26.0, -51.0),
-		"shadow_scale": Vector2(0.92, 0.82),
+		"offset": Vector2(-33.5, -48.0),
+		"shadow_scale": Vector2(0.94, 0.80),
 		"shadow_pos": Vector2(4.0, 2.5),
 		"sway": 0.0,
 	},
@@ -129,6 +150,9 @@ const HD_ASSET_SCALE: float = 3.0
 
 const TREE_COLLISION_RADII: Dictionary = {
 	"pine_tall": 0.28,
+	"pine_autumn": 0.28,
+	"pine_olive": 0.24,
+	"pine_sapling": 0.18,
 	"oak_medium": 0.22,
 	"sapling": 0.16,
 	"oak_wide": 0.30,
@@ -166,6 +190,27 @@ const PROP_SPECS: Dictionary = {
 		"shadow_scale": Vector2(0.56, 0.44),
 		"shadow_pos": Vector2(3.5, 2.0),
 		"radius": 0.20,
+	},
+	"wooden_sign": {
+		"path": "res://assets/environment/wooden_sign.png",
+		"offset": Vector2(-14.0, -34.0),
+		"shadow_scale": Vector2(0.45, 0.36),
+		"shadow_pos": Vector2(3.5, 2.0),
+		"radius": 0.18,
+	},
+	"wooden_fence": {
+		"path": "res://assets/environment/wooden_fence.png",
+		"offset": Vector2(-36.0, -44.0),
+		"shadow_scale": Vector2(1.10, 0.56),
+		"shadow_pos": Vector2(4.0, 2.5),
+		"radius": 0.32,
+	},
+	"wooden_bridge": {
+		"path": "res://assets/environment/wooden_bridge.png",
+		"offset": Vector2(-45.0, -32.0),
+		"shadow_scale": Vector2(0.10, 0.10),
+		"shadow_pos": Vector2(0.0, 0.0),
+		"radius": 0.0,
 	},
 }
 
@@ -240,11 +285,11 @@ func _apply_visual_variant() -> void:
 		if resolved_id.is_empty() or not VEGETATION_SPECS.has(resolved_id):
 			match size_variant:
 				SizeVariant.SMALL:
-					resolved_id = "sapling"
+					resolved_id = "pine_sapling"
 				SizeVariant.MEDIUM:
-					resolved_id = "oak_medium"
+					resolved_id = "pine_olive"
 				SizeVariant.LARGE:
-					resolved_id = "ancient_moss_tree"
+					resolved_id = "pine_autumn"
 
 		var spec: Dictionary = VEGETATION_SPECS[resolved_id]
 		collision_radius_grid = float(TREE_COLLISION_RADII.get(resolved_id, 0.24)) * visual_scale
@@ -287,14 +332,14 @@ func _apply_visual_variant() -> void:
 					"res://assets/environment/rock_small.png",
 					"res://assets/environment/rock_small_n.png"
 				)
-				_sprite.offset = Vector2(-17.0, -23.0) * HD_ASSET_SCALE
+				_sprite.offset = Vector2(-14.5, -22.0) * HD_ASSET_SCALE
 			SizeVariant.LARGE:
-				collision_radius_grid = 0.34 * visual_scale
+				collision_radius_grid = 0.32 * visual_scale
 				_sprite.texture = _build_canvas_texture(
 					"res://assets/environment/rock_large.png",
 					"res://assets/environment/rock_large_n.png"
 				)
-				_sprite.offset = Vector2(-28.0, -38.0) * HD_ASSET_SCALE
+				_sprite.offset = Vector2(-21.5, -33.0) * HD_ASSET_SCALE
 		_shadow.visible = false
 
 	_sync_physics_collider()
@@ -307,11 +352,11 @@ func get_shadow_spec() -> Dictionary:
 		if resolved_id.is_empty() or not VEGETATION_SPECS.has(resolved_id):
 			match size_variant:
 				SizeVariant.SMALL:
-					resolved_id = "sapling"
+					resolved_id = "pine_sapling"
 				SizeVariant.MEDIUM:
-					resolved_id = "oak_medium"
+					resolved_id = "pine_olive"
 				SizeVariant.LARGE:
-					resolved_id = "ancient_moss_tree"
+					resolved_id = "pine_autumn"
 		var spec: Dictionary = VEGETATION_SPECS[resolved_id]
 		return {
 			"scale": (spec["shadow_scale"] as Vector2) * visual_scale,
@@ -355,6 +400,7 @@ func _sync_physics_collider() -> void:
 	var circle := _footprint_shape.shape as CircleShape2D
 	if circle != null:
 		circle.radius = maxf(2.0, collision_radius_grid * 32.0)
+	_footprint_shape.disabled = collision_radius_grid <= 0.001
 
 
 func _build_canvas_texture(diff_path: String, norm_path: String) -> CanvasTexture:

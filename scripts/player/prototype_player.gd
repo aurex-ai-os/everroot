@@ -113,10 +113,12 @@ func _advance_position(target_grid: Vector2) -> void:
 	var resolved: Vector2 = target_grid
 	if restrict_to_island:
 		resolved = IslandLayout.resolve_walkable_position(resolved, grid_position)
+		resolved = IslandLayout.resolve_bridge_rails(resolved, grid_position)
 	if collide_with_objects:
 		resolved = _resolve_object_collisions(resolved)
 		if restrict_to_island:
 			resolved = IslandLayout.resolve_walkable_position(resolved, grid_position)
+			resolved = IslandLayout.resolve_bridge_rails(resolved, grid_position)
 	set_grid_position(resolved)
 
 
@@ -162,8 +164,9 @@ func _update_sprite_water_pose() -> void:
 		_sprite.offset.y = BASE_SPRITE_OFFSET_Y + sink + bob
 		_sprite.modulate = Color(0.86, 0.96, 1.04, 1.0)
 	else:
+		var deck_lift: float = -5.0 if IslandLayout.is_on_bridge(grid_position) else 0.0
 		var bounce: float = (-3.0 if (is_moving and sin(_walk_phase) > 0.25) else 0.0)
-		_sprite.offset.y = BASE_SPRITE_OFFSET_Y + bounce
+		_sprite.offset.y = BASE_SPRITE_OFFSET_Y + bounce + deck_lift
 		_sprite.modulate = Color.WHITE
 
 

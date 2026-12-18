@@ -1,31 +1,19 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/objects/landmark_light.gd" id="1_lm"]
-[ext_resource type="Texture2D" path="res://assets/environment/campfire_hearth.png" id="2_diff"]
-[ext_resource type="Texture2D" path="res://assets/environment/campfire_hearth_n.png" id="3_norm"]
-[ext_resource type="Shader" path="res://shaders/isonomicon_oklab.gdshader" id="4_shader"]
-[ext_resource type="Texture2D" path="res://assets/palettes/ColorGuardMasterPalette.png" id="5_pal"]
-[ext_resource type="Texture2D" path="res://assets/isonomicon/fire_lab_sheet.png" id="6_fire"]
-[ext_resource type="Texture2D" path="res://assets/isonomicon/fire_lab_sheet_n.png" id="7_fire_n"]
+[ext_resource type="Texture2D" path="res://assets/environment/campfire_cauldron.png" id="2_diff"]
+[ext_resource type="Texture2D" path="res://assets/environment/campfire_cauldron_n.png" id="3_norm"]
+[ext_resource type="Shader" path="res://shaders/fire_flicker.gdshader" id="4_fire"]
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_hearth"]
+[sub_resource type="CanvasTexture" id="CanvasTexture_campfire"]
 diffuse_texture = ExtResource("2_diff")
 normal_texture = ExtResource("3_norm")
 texture_filter = 2
 
-[sub_resource type="CanvasTexture" id="CanvasTexture_flame"]
-diffuse_texture = ExtResource("6_fire")
-normal_texture = ExtResource("7_fire_n")
-texture_filter = 2
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_flame"]
-shader = ExtResource("4_shader")
-shader_parameter/palette_tex = ExtResource("5_pal")
-shader_parameter/palette_row = 0.03137
-shader_parameter/lightness_offset = 0.44
-shader_parameter/chroma_scale = 0.72
-shader_parameter/anim_speed = 8.0
-shader_parameter/frame_count = 4
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_campfire"]
+shader = ExtResource("4_fire")
+shader_parameter/flicker_speed = 6.5
+shader_parameter/sway_strength = 0.008
 
 [sub_resource type="Gradient" id="Gradient_fire"]
 offsets = PackedFloat32Array(0, 0.45, 1)
@@ -45,39 +33,35 @@ light_mode = 1
 
 [node name="Campfire" type="Node2D"]
 script = ExtResource("1_lm")
-diffuse_path = "res://assets/environment/campfire_hearth.png"
-normal_path = "res://assets/environment/campfire_hearth_n.png"
-sprite_offset = Vector2(-18, -14)
-shadow_scale = Vector2(0.95, 0.72)
-shadow_offset = Vector2(4, 2.5)
+diffuse_path = "res://assets/environment/campfire_cauldron.png"
+normal_path = "res://assets/environment/campfire_cauldron_n.png"
+sprite_offset = Vector2(-21.7, -54.3)
+shadow_scale = Vector2(1.05, 0.78)
+shadow_offset = Vector2(5, 3)
 base_light_energy = 1.25
 pulse_amplitude = 0.14
 pulse_speed = 5.4
 
 [node name="VisualSprite" type="Sprite2D" parent="."]
-texture = SubResource("CanvasTexture_hearth")
+material = SubResource("ShaderMaterial_campfire")
+texture = SubResource("CanvasTexture_campfire")
 centered = false
-offset = Vector2(-18, -14)
-
-[node name="FlameSprite" type="Sprite2D" parent="."]
-material = SubResource("ShaderMaterial_flame")
-position = Vector2(0, -13)
-scale = Vector2(0.22, 0.88)
-texture = SubResource("CanvasTexture_flame")
+scale = Vector2(0.333333, 0.333333)
+offset = Vector2(-65.1, -162.9)
 
 [node name="EmissiveHalo" type="Sprite2D" parent="."]
-modulate = Color(1, 0.58, 0.22, 0.26)
+modulate = Color(1, 0.58, 0.22, 0.24)
 material = SubResource("CanvasItemMaterial_halo")
-position = Vector2(0, -12)
-scale = Vector2(0.68, 0.52)
+position = Vector2(0, -14)
+scale = Vector2(0.72, 0.54)
 texture = SubResource("GradientTexture2D_fire")
 
 [node name="GlowLight" type="PointLight2D" parent="."]
-position = Vector2(0, -12)
+position = Vector2(0, -14)
 color = Color(1, 0.64, 0.26, 1)
 energy = 1.25
 texture = SubResource("GradientTexture2D_fire")
-texture_scale = 2.7
-height = 0.22
+texture_scale = 2.8
+height = 0.24
 
 [node name="GroundAnchor" type="Marker2D" parent="."]

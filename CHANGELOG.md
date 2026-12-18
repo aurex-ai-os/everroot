@@ -6,6 +6,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.6.0] - 2026-12-18
+
+### Added
+- **Illustrated Campfires, Lanterns & Walkable Plank Bridge Deck**:
+  - Extracted 6 new warm illustrated lights from the user's campfire/lantern sheet (`campfire_classic.png`, `campfire_cauldron.png` tripod pot, `campfire_stonepit.png` masonry pit, `lantern_post.png`, `lantern_stone.png`, `lantern_branch.png`) with `*_n.png` normal maps and `shaders/fire_flicker.gdshader` warm animated flame shimmer.
+  - Added `scripts/world/bridge_deck.gd` (`BridgeDeck`) layered cleanly in `GroundLayer` above `WaterSurface` and below `GroundShadows` / `SortableEntities` spanning bank-to-bank (`IslandLayout.BRIDGE_CENTER = (-1.5, 5.0)`) so the player walks physically ON TOP of the wooden planks with dry feet and solid side-rail containment (`resolve_bridge_rails()`), rather than passing underneath or through the bridge.
+  - Added matching `pine_sapling.png` so all three pine scale tiers (`pine_autumn`, `pine_olive`, `pine_sapling`) share one cohesive art style.
+
+### Changed
+- **Removed Old Mismatched Trees & Re-Aligned Placements**: Replaced all legacy painterly oak/birch/blossom/bush placements in `scripts/world/prototype_world.gd` and `scripts/objects/prototype_object.gd` with tile-centered (`x.5, y.5`) `pine_autumn`, `pine_olive`, `pine_sapling`, and `hollow_stump` placements verified inside `IslandLayout.is_island_tile()`.
+- Updated `tests/test_phase1_systems.gd` (**123 / 123** passing assertions including `BridgeDeck` walkability and rail physics, `60.6` avg FPS), `README.md`, `documentation/ARCHITECTURE.md`, and `documentation/PHASE_1_REPORT.md`.
+
+---
+
+## [0.5.0] - 2026-12-18
+
+### Added
+- **Curated Tile & Prop Sprite-Sheet Integration**:
+  - Extracted all 21 components cleanly by pixel-exact connected components from the user-supplied high-res isometric sprite sheet (`1344x756` RGBA).
+  - Perspective-warped all isometric terrain blocks cleanly onto Everroot's canonical `192x136` (`64x32` diamond top ratio + slab cliff) geometry with `*_n.png` normal maps so grass (plain, tufts, flowers, mushrooms), dirt/trail edge corners, warm cobblestones, and seafoam water/shore (`water_shore.png`) tile seamlessly edge-to-edge in `scripts/world/terrain_renderer.gd`.
+  - Integrated matching illustrated props (`pine_autumn`, `pine_olive`, updated `hollow_stump`, `rock_small`, `rock_large`, `wooden_sign`, `wooden_fence`, and walkable `wooden_bridge`) with physical `StaticBody2D` colliders (except the walkable footbridge).
+
+### Changed
+- Retuned `shaders/water_animated.gdshader` to translucent seafoam-jade wave swells and splash wake rings over the illustrated pond and shoreline rim, and warmed `SunLight` / `WorldAmbientModulate` + `shaders/terrain_cube_oklab.gdshader` so illustrated ink lines and warm tones remain faithful (**126 / 126** tests passing, `60.7` avg FPS).
+
+---
+
 ## [0.4.1] - 2026-12-18
 
 ### Changed

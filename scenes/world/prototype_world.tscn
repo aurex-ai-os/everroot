@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/world/sort_diagnostics.gd" id="6_diag"]
 [ext_resource type="Script" path="res://scripts/world/ground_shadows.gd" id="7_shadows"]
 [ext_resource type="Script" path="res://scripts/world/water_surface.gd" id="8_water"]
+[ext_resource type="Script" path="res://scripts/world/bridge_deck.gd" id="9_bridge"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shadows"]
 light_mode = 1
@@ -16,13 +17,13 @@ light_mode = 1
 script = ExtResource("1_world")
 
 [node name="WorldAmbientModulate" type="CanvasModulate" parent="."]
-color = Color(0.75, 0.78, 0.82, 1)
+color = Color(0.86, 0.87, 0.85, 1)
 
 [node name="SunLight" type="DirectionalLight2D" parent="."]
 rotation = -0.837758
-color = Color(1, 0.94, 0.80, 1)
-energy = 0.44
-height = 0.62
+color = Color(1, 0.95, 0.84, 1)
+energy = 0.28
+height = 0.65
 
 [node name="BackgroundLayer" type="Node2D" parent="."]
 
@@ -33,6 +34,9 @@ script = ExtResource("2_terrain")
 
 [node name="WaterSurface" type="Node2D" parent="GroundLayer"]
 script = ExtResource("8_water")
+
+[node name="BridgeDeck" type="Node2D" parent="GroundLayer"]
+script = ExtResource("9_bridge")
 
 [node name="GroundShadows" type="Node2D" parent="GroundLayer" node_paths=PackedStringArray("depth_sorter")]
 material = SubResource("CanvasItemMaterial_shadows")

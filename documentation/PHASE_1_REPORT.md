@@ -141,4 +141,4 @@ Note on test environment: The installed engine on this workstation is `Godot 4.8
   - `TestPhase1Systems`: **77 / 77 Passed** (including solid trunk/rock/shrine/prop collision & water wading drag tests)
   - Total: **123 / 123 Passed**, 0 failures.
 - **Live OpenGL Verification (`DISPLAY=:1`, NVIDIA RTX 3050)**:
-  - Zero shader compilation or runtime errors, `74` rendered frames in `1.21s` (`61.0` FPS under VSync), smooth native `192x192` painted terrain cubes, smooth rocks/shrine/lanterns/player/decals at `1280x720`, and verified animated concentric wading ripples in the SW cove pond.
+  - Zero shader compilation or runtime errors, `73` rendered frames in `1.20s` (`60.6` FPS under VSync). Removed legacy trees and aligned cohesive `pine_autumn` / `pine_olive` / `pine_sapling` / `hollow_stump` objects to exact tile centers, added `campfire_cauldron`, `campfire_stonepit`, `lantern_stone`, `lantern_branch`, `lantern_post` (`fire_flicker.gdshader`), and verified `BridgeDeck` bank-to-bank plank walkability & rail boundaries (**123 / 123** tests passing).
