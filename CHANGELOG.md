@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.1.4] - 2026-12-18
+
+### Changed
+- **Phase 1.1 — Visual Refinement & Environment Polish**:
+  - Eliminated checkerboard and repeating spot artifacts on grass (`grass_0.png`–`grass_3.png`) and dirt (`dirt_0.png`, `dirt_1.png`), adding sparse irregular multi-tile patch decals (`decal_patch_*.png`) for organic tonal variation.
+  - Replaced disconnected dirt patches in `scripts/world/terrain_renderer.gd` with continuous, winding footpaths (`MAIN_PATH_POINTS`, `SPUR_PATH_POINTS`) and irregular stone outcrop boundaries.
+  - Offset tree and rock `GroundShadow` positions toward bottom-right in `scripts/objects/prototype_object.gd` for consistent top-left sunlight, and tightened `AtmosphereLayer` wash/shadow lift in `scenes/main/main.tscn` to preserve contrast without washing out colors.
+  - Set `DebugGrid` (`F2`) to **OFF** by default on startup in `scripts/world/prototype_world.gd`.
+  - Removed vertical seam ticks on `island_rim.png` and added `documentation/.gdignore` so doc screenshots are not imported as game assets.
+  - Updated `documentation/PHASE_1_REPORT.md` and preview screenshots in `documentation/screenshots/`.
+
+### Added
+- 8 deterministic pixel-art environmental detail sprites in `assets/terrain/` (`decal_grass_tuft_0/1`, `decal_clover`, `decal_fern`, `decal_flower_cream/gold`, `decal_leaves`, `decal_pebbles`) plus 4 irregular patch decals (`decal_patch_*`).
+- Automated test coverage in `tests/test_phase1_systems.gd` verifying default grid visibility (`OFF`) and `F2` toggling (**93 / 93** total tests passing).
+
+---
+
 ## [0.1.3] - 2026-12-18
 
 ### Added

@@ -79,15 +79,18 @@ func _apply_visual_variant() -> void:
 			SizeVariant.SMALL:
 				_sprite.texture = load("res://assets/vegetation/tree_small.png") as Texture2D
 				_sprite.offset = Vector2(-24.0, -63.0)
-				_shadow.scale = Vector2(0.55 * visual_scale, 0.55 * visual_scale)
+				_shadow.scale = Vector2(0.62 * visual_scale, 0.56 * visual_scale)
+				_shadow.position = Vector2(3.0, 2.0)
 			SizeVariant.MEDIUM:
 				_sprite.texture = load("res://assets/vegetation/tree_medium.png") as Texture2D
 				_sprite.offset = Vector2(-34.0, -88.0)
-				_shadow.scale = Vector2(0.85 * visual_scale, 0.85 * visual_scale)
+				_shadow.scale = Vector2(0.95 * visual_scale, 0.86 * visual_scale)
+				_shadow.position = Vector2(5.0, 3.0)
 			SizeVariant.LARGE:
 				_sprite.texture = load("res://assets/vegetation/tree_large.png") as Texture2D
 				_sprite.offset = Vector2(-46.0, -117.0)
-				_shadow.scale = Vector2(1.22 * visual_scale, 1.22 * visual_scale)
+				_shadow.scale = Vector2(1.32 * visual_scale, 1.18 * visual_scale)
+				_shadow.position = Vector2(7.0, 4.0)
 
 		# Apply subtle pixel-snapped foliage sway if shader is present
 		if _sprite.material is ShaderMaterial:
@@ -99,8 +102,10 @@ func _apply_visual_variant() -> void:
 			SizeVariant.SMALL, SizeVariant.MEDIUM:
 				_sprite.texture = load("res://assets/environment/rock_small.png") as Texture2D
 				_sprite.offset = Vector2(-17.0, -23.0)
-				_shadow.scale = Vector2(0.58 * visual_scale, 0.52 * visual_scale)
+				_shadow.scale = Vector2(0.62 * visual_scale, 0.52 * visual_scale)
+				_shadow.position = Vector2(2.0, 1.5)
 			SizeVariant.LARGE:
 				_sprite.texture = load("res://assets/environment/rock_large.png") as Texture2D
 				_sprite.offset = Vector2(-28.0, -38.0)
-				_shadow.scale = Vector2(1.02 * visual_scale, 0.88 * visual_scale)
+				_shadow.scale = Vector2(1.08 * visual_scale, 0.88 * visual_scale)
+				_shadow.position = Vector2(4.0, 2.5)

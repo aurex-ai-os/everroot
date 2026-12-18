@@ -23,9 +23,9 @@ func _ready() -> void:
 	if config == null:
 		config = WorldConfig.new()
 
+	_populate_environment_objects()
 	_setup_terrain_and_grid()
 	_setup_player()
-	_populate_environment_objects()
 	_depth_sorter.sort_now()
 
 
@@ -38,9 +38,13 @@ func _process(_delta: float) -> void:
 
 
 func _setup_terrain_and_grid() -> void:
-	_terrain_renderer.generate_terrain(config.grid_min, config.grid_max, config.tile_size)
+	var occupied: Array[Vector2] = []
+	for child in _depth_sorter.get_children():
+		if child is PrototypeObject:
+			occupied.append((child as PrototypeObject).grid_position)
+	_terrain_renderer.generate_terrain(config.grid_min, config.grid_max, config.tile_size, occupied)
 	_debug_grid.configure(config.grid_min, config.grid_max, config.tile_size)
-	_debug_grid.visible = true
+	_debug_grid.visible = false
 
 
 func _setup_player() -> void:

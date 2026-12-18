@@ -84,3 +84,22 @@ Note on test environment: The installed engine on this workstation is `Godot 4.8
 2. Add lightweight trunk/rock ground footprint collision (sliding circle/capsule collision without heavy rigidbody overhead).
 3. Add an occlusion reveal shader/dither when the player stands behind tall tree canopies.
 4. Expand player placeholder animations (walk cycle frames per direction) and surface-aware footstep dust particles.
+
+---
+
+## 7. Phase 1.1 — Visual Refinement & Environment Polish
+
+### What Was Improved
+- **Non-Repetitive Grass & Dirt Surfaces**: Removed baked-in per-tile oval spots and grid border lines from `grass_0.png`–`grass_3.png` and `dirt_0.png`–`dirt_1.png`, replacing them with calm, seamless base tiles, macro meadow patch variation, and sparsely scattered irregular patch decals (`decal_patch_grass_light.png`, `decal_patch_grass_dark.png`, `decal_patch_dirt_light.png`, `decal_patch_dirt_dark.png`).
+- **Organic Winding Dirt Paths (`TerrainRenderer`)**: Replaced disconnected rectangular dirt patches with continuous meandering trails (`MAIN_PATH_POINTS` and `SPUR_PATH_POINTS`) joined to an irregular central campsite clearing, plus soft border tufts along grass-to-dirt edges.
+- **Deterministic Environmental Decorations**: Added 8 original ground-detail sprites (`decal_grass_tuft_0.png`, `decal_grass_tuft_1.png`, `decal_clover.png`, `decal_fern.png`, `decal_flower_cream.png`, `decal_flower_gold.png`, `decal_leaves.png`, `decal_pebbles.png`) placed deterministically at jittered sub-tile positions clear of tree trunks and boulder bases.
+- **Consistent Directional Shadows & Unwashed Lighting**: Offset tree and rock ground shadows toward the bottom-right in `PrototypeObject` to match top-left sunlight, and dialed down `AtmosphereLayer` wash/lift (`sun_wash_strength = 0.04`, `shadow_lift = 0.012`) so highlights stay crisp without washing out the scene.
+- **Default Grid Visibility (`PrototypeWorld`)**: Changed `DebugGrid` to start **OFF** (`visible = false`) during normal gameplay while remaining toggleable via `F2`.
+
+### Phase 1.1 Verification Results
+- **Before vs. After Visual Inspection**: Confirmed via live `640x360` OpenGL captures (`0.50x`, `1.00x`, `2.00x` zoom) that checkerboard repetition and spotty tile artifacts are eliminated, winding paths connect continuously across the diamond grid, cliff rim seams (`island_rim.png`) are smooth, pixels remain sharp (`Nearest`), and `F1`/`F2`/`F3` toggles operate normally.
+- **Automated Test Suite** (`godot --headless --path /home/hell/everroot --script tests/run_tests.gd`):
+  - `TestIsoCoordinates`: **46 / 46 Passed**
+  - `TestPhase1Systems` (including `debug grid is OFF by default` & `F2` toggle assertions): **47 / 47 Passed**
+  - Total: **93 / 93 Passed**, zero errors.
+- **Preserved Systems**: `IsoCoordinates`, `PrototypePlayer` movement and scale, `CameraController`, `DepthSorter`, `GroundAnchor` positions, and `DebugOverlay` coordinate math remain unchanged.

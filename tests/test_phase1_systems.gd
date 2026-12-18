@@ -28,6 +28,7 @@ func run_all(tree: SceneTree) -> bool:
 	_test_depth_sorting_behind_and_in_front(player, sorter)
 	_test_object_heights_and_anchors(sorter)
 	_test_camera_follow_and_zoom(player, camera)
+	_test_debug_grid_default_off_and_toggle(world)
 
 	main.queue_free()
 	print("[TestPhase1Systems] Passed: %d | Failed: %d" % [passed, failed])
@@ -148,3 +149,11 @@ func _test_camera_follow_and_zoom(player: PrototypePlayer, camera: CameraControl
 	_assert_true(is_equal_approx(camera.get_target_zoom(), camera.min_zoom), "camera zoom clamps to min_zoom")
 	camera.adjust_zoom(10.0)
 	_assert_true(is_equal_approx(camera.get_target_zoom(), camera.max_zoom), "camera zoom clamps to max_zoom")
+
+
+func _test_debug_grid_default_off_and_toggle(world: PrototypeWorld) -> void:
+	_assert_true(not world.is_grid_visible(), "debug grid is OFF by default")
+	var turned_on: bool = world.toggle_grid()
+	_assert_true(turned_on and world.is_grid_visible(), "F2 toggle turns debug grid ON")
+	var turned_off: bool = world.toggle_grid()
+	_assert_true((not turned_off) and (not world.is_grid_visible()), "F2 toggle turns debug grid OFF")
