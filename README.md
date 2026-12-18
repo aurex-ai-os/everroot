@@ -20,8 +20,12 @@ Everroot combines a pastel hand-painted pixel-art diorama aesthetic with crisp `
   - Clean `64x32` 2:1 isometric projection (`grid_to_screen`, `screen_to_grid`, `grid_to_world`, `world_to_grid`, `get_tile_center`, `world_to_tile`, `get_tile_diamond`, `screen_input_to_grid_direction`).
   - Full support for positive, negative, zero, and fractional coordinates with floating-point round-trip accuracy.
 - **Cohesive Hand-Painted 2.5D Terrain & Organic Island (`IslandLayout`, `TerrainRenderer`)**
-  - Organic carved floating island silhouette with stepped coves and headlands (replacing a plain square grid).
-  - Beveled `64x64` isometric cube/slab tiles harmonized with the painted trees: 7 grass variants (light, medium, dark, white wildflowers, dandelions, clover, mossy), 6 dirt/path variants (packed, dusty light, damp dark, pebbles, and grass transitions), 4 stone variants (worn cobble, mossy cobble, cracked flagstone, stone-to-grass edge), and rich micro-detail decals (tufts, pebbles, clovers, mushrooms, ferns, leaves).
+  - Organic carved floating island silhouette with stepped coves, a serene SW spring cove pond (`water_river`, `sand_shore`), eastern mineral rocky crags (`stone_rocky`), headlands, winding trails, and central stone shrine plaza.
+  - Beveled `64x64` isometric cube/slab tiles harmonized with the painted trees: 7 grass variants, 6 dirt/path variants, 5 stone/rocky variants, shore sand, serene water basin tiles, and micro-detail decals.
+- **Isonomicon Oklab Shader Pipeline & Curated Assets ([tommyettinger/isonomicon](https://github.com/tommyettinger/isonomicon), Apache-2.0)**
+  - `shaders/terrain_cube_oklab.gdshader`: Perceptual Oklab cube-face tonal shaping + cool crevice shading and crisp `Nearest` snapping for all `64x64` isometric blocks.
+  - `shaders/isonomicon_oklab.gdshader`: Godot 4 port of `ShaderUtils.stuffSelectFragment` decoding palette-indexed LAB animation sheets (`fire_lab_sheet.png`) live against `ColorGuardMasterPalette.png` on the animated **Campfire** hearth (`scenes/objects/campfire.tscn`).
+  - Survival-appropriate props adapted from `.vox` & `cg_lab_large` assets: **Woodland Bear** (`bare_bear.png`), **Ancient Mossy Bastion Ruin** (`ancient_ruin.png`), and **Wooden Crate** (`wooden_crate.png`) alongside the **Cyan Crystal Shrine** and **Amber Lantern Posts**.
 - **Normal-Mapped 3D Lighting & Cool Ground Shadows (`GroundShadows`, `LandmarkLight`)**
   - `CanvasTexture` diffuse + `*_n.png` normal maps across terrain cubes, all 15 trees/bushes, rocks, landmarks, and the player illuminated by top-left `DirectionalLight2D`, cool `CanvasModulate` ambient, a central glowing **Cyan Crystal Shrine**, and warm **Amber Lantern Posts**.
   - Dedicated `GroundShadows` ground-plane pass casting cool blue-teal diagonal shadows down-right beneath every prop and character cleanly onto neighboring ground tiles.
@@ -68,9 +72,11 @@ Everroot combines a pastel hand-painted pixel-art diorama aesthetic with crisp `
 everroot/
 ├── assets/
 │   ├── characters/        # 8-direction player spritesheet
-│   ├── environment/       # Small/large rocks & ground shadow
-│   ├── terrain/           # 64x32 pastel isometric tiles & 2.5D cliff rim
-│   └── vegetation/        # Small/medium/large tree sprites
+│   ├── environment/       # Rocks, shrine, lanterns, campfire hearth, bear, ruin, crate, shadow
+│   ├── isonomicon/        # Raw palette-indexed Oklab animation sprites (`fire_lab_sheet.png`)
+│   ├── palettes/          # Apache-2.0 `isonomicon` Oklab master & terrain palettes
+│   ├── terrain/           # 64x64 beveled isometric cube tiles, pond/sand/stone variants & decals
+│   └── vegetation/        # 15 painted tree, stump, fern, log, and bush sprites + normal maps
 ├── documentation/
 │   ├── ARCHITECTURE.md
 │   ├── DEVELOPMENT_ROADMAP.md

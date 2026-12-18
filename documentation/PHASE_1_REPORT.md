@@ -104,3 +104,24 @@ Note on test environment: The installed engine on this workstation is `Godot 4.8
   - `TestPhase1Systems`: **61 / 61 Passed**
   - Total: **107 / 107 Passed**, zero errors.
 - **Preserved Systems**: `IsoCoordinates`, `PrototypePlayer` movement and scale, `CameraController`, `DepthSorter`, `GroundAnchor` positions, and `DebugOverlay` coordinate math remain unchanged.
+
+---
+
+## 8. Isonomicon Oklab Shader & Cohesive Cube Update (`v0.3.0`)
+
+### Analysis & Selective Integration (`tommyettinger/isonomicon`)
+- **Evaluated Repository Assets**: Inspected `cg_lab`, `cg_lab_large`, `cg_squashed`, `assets/palettes/b/`, `ShaderUtils.java`, `ColorGuardAssets.java`, `ColorGuardData.java`, and `.vox` models (`Tree.vox`, `Castle.vox`, `BareBear.vox`, `Box.vox`, `Floor.vox`, plus `specialized/b/vox/color_guard/`). Excluded out-of-theme modern/military entities (`Tanks`, `Airports`, `Road_Straight`, tractor `Farm`) and preserved Everroot's hand-painted trees and `64x64` beveled earth-cliff cube language.
+- **Shaders (`shaders/`)**:
+  - Added `shaders/terrain_cube_oklab.gdshader` to give every `64x64` cube block perceptual Oklab tonal compression (deepening mossy greens and soil cliffs without highlight wash) alongside `Nearest` pixel snapping and normal-map lighting.
+  - Added `shaders/isonomicon_oklab.gdshader` porting `ShaderUtils.stuffSelectFragment` to Godot 4 so palette-indexed LAB sheets decode live against `assets/palettes/ColorGuardMasterPalette.png`.
+- **Textures & World Landmarks**:
+  - Harmonized `River`, `Coast`, and `Rocky` surfaces from `cg_lab_large` into seamless beveled `64x64` cubes (`water_river`, `sand_shore`, `stone_rocky` + normal maps) for the SW cove pond and NE mineral ridge.
+  - Added `scenes/objects/campfire.tscn` using animated Oklab-decoded `fire_lab_sheet.png` + `campfire_hearth.png` + warm amber `PointLight2D`.
+  - Added `bare_bear.png` (from `BareBear.vox`), `ancient_ruin.png` (from `Castle.vox`), and `wooden_crate.png` as normal-mapped, shadow-casting, depth-sorted props (`Category.PROP`), with full Apache-2.0 attribution in `CREDITS.md`.
+
+### Latest Verification Results
+- **Automated Test Suite** (`godot --headless --path /home/hell/everroot --script tests/run_tests.gd`):
+  - `TestIsoCoordinates`: **46 / 46 Passed**
+  - `TestPhase1Systems`: **68 / 68 Passed**
+  - Total: **114 / 114 Passed**, 0 failures.
+- **Live OpenGL Benchmark & Visual Inspection**: Verified zero shader errors, `90` rendered frames in `1.505s` (`59.8` FPS under VSync), crisp `Nearest` cube edges, accurate pond/path/entity sorting, and clean shadows across `0.50x`, `1.00x`, and `2.00x` captures.

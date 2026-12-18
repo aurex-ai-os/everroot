@@ -6,6 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.3.0] - 2026-12-18
+
+### Added
+- **Isonomicon Asset, Palette & Oklab Shader Integration (`CREDITS.md`, Apache-2.0 attribution)**:
+  - Imported official Oklab lookup palettes (`ColorGuardMasterPalette.png`, `ColorGuardTerrainRiver.png`, `ColorGuardTerrainCoast.png`, `ColorGuardTerrainRocky.png`, `ColorGuardTerrainForest.png`) into `assets/palettes/`.
+  - Implemented `shaders/isonomicon_oklab.gdshader`, a Godot 4 port of `tommyettinger/isonomicon`'s `ShaderUtils.stuffSelectFragment` Oklab perceptual palette-index + lightness/chroma decoder with `NORMAL_MAP` pass-through.
+  - Implemented `shaders/terrain_cube_oklab.gdshader` on `TerrainRenderer`, applying perceptual Oklab tonal richness, warm sunlit bevel highlights, cool crevice shadows, and crisp `Nearest` texel snapping while preserving normal-mapped `DirectionalLight2D` lighting.
+  - Added survival-appropriate terrain cubes (`water_river.png`, `sand_shore.png`, `stone_rocky.png` + `*_n.png`) adapted from `cg_lab_large` (`River`, `Coast`, `Rocky`) onto Everroot's `64x64` (`64x32` diamond + layered earth/stone cliff) cube format, forming a serene SW spring cove pond and eastern mineral outcrop.
+  - Added `scenes/objects/campfire.tscn` featuring `campfire_hearth.png` and `assets/isonomicon/fire_lab_sheet.png` (4 raw palette-indexed `Fire_angle0` frames decoded live via `isonomicon_oklab.gdshader`) plus a flickering warm amber `PointLight2D`.
+  - Added `Category.PROP` support in `scripts/objects/prototype_object.gd` with normal-mapped environment props adapted from `isonomicon` `.vox` models: woodland bear (`bare_bear.png` from `BareBear.vox`), weathered mossy stone bastion ruin (`ancient_ruin.png` from `Castle.vox`), and timber camp crate (`wooden_crate.png`).
+
+### Changed
+- Calibrated `WorldAmbientModulate` and `SunLight` in `scenes/world/prototype_world.tscn` for rich olive-moss greens and high-contrast layered clay-loam cliffs without highlight wash.
+- Updated `tests/test_phase1_systems.gd` (**114 / 114** total passing assertions), `CREDITS.md`, `README.md`, `documentation/ARCHITECTURE.md`, `documentation/PHASE_1_REPORT.md`, and preview screenshots.
+
+---
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

@@ -7,6 +7,7 @@ const TREE_SCENE: PackedScene = preload("res://scenes/objects/tree.tscn")
 const ROCK_SCENE: PackedScene = preload("res://scenes/objects/rock.tscn")
 const SHRINE_SCENE: PackedScene = preload("res://scenes/objects/shrine.tscn")
 const LANTERN_SCENE: PackedScene = preload("res://scenes/objects/lantern.tscn")
+const CAMPFIRE_SCENE: PackedScene = preload("res://scenes/objects/campfire.tscn")
 
 @export var config: WorldConfig
 
@@ -71,6 +72,12 @@ func _populate_environment_objects() -> void:
 	_depth_sorter.add_child(shrine)
 	shrine.configure(Vector2(0.2, -0.3))
 
+	# Animated Oklab-decoded campfire hearth (isonomicon Fire) along south meadow trail
+	var campfire := CAMPFIRE_SCENE.instantiate() as LandmarkLight
+	campfire.light_phase = 0.6
+	_depth_sorter.add_child(campfire)
+	campfire.configure(Vector2(2.3, 3.1))
+
 	# Warm amber path lanterns guiding movement along winding dirt trails
 	var lantern_positions: Array[Vector2] = [
 		Vector2(-2.3, -1.2),
@@ -96,14 +103,14 @@ func _populate_environment_objects() -> void:
 		{"pos": Vector2(6.4, -1.8), "size": PrototypeObject.SizeVariant.LARGE, "veg": "gnarled_mushroom_tree", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.98)},
 		{"pos": Vector2(-5.6, 2.8), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "oak_medium", "scale": 0.96, "flip": false, "tint": Color(1.0, 0.99, 0.96)},
 		{"pos": Vector2(8.6, 1.8), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_tall", "scale": 1.02, "flip": true, "tint": Color(0.98, 1.0, 0.97)},
-		{"pos": Vector2(7.3, -0.6), "size": PrototypeObject.SizeVariant.SMALL, "veg": "fern_clump", "scale": 1.00, "flip": true, "tint": Color(1.0, 1.01, 0.98)},
+		{"pos": Vector2(7.1, 1.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "fern_clump", "scale": 1.00, "flip": true, "tint": Color(1.0, 1.01, 0.98)},
 		{"pos": Vector2(5.2, 3.8), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "autumn_oak", "scale": 1.00, "flip": true, "tint": Color(0.99, 1.0, 0.97)},
 		{"pos": Vector2(1.6, 6.2), "size": PrototypeObject.SizeVariant.SMALL, "veg": "leaf_bush", "scale": 0.96, "flip": false, "tint": Color(1.01, 1.0, 0.98)},
 		{"pos": Vector2(-2.4, -7.4), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "oak_medium", "scale": 1.00, "flip": true, "tint": Color(0.99, 1.01, 0.98)},
 		{"pos": Vector2(2.3, 4.9), "size": PrototypeObject.SizeVariant.SMALL, "veg": "hollow_stump", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
 		{"pos": Vector2(-4.8, 0.8), "size": PrototypeObject.SizeVariant.SMALL, "veg": "mossy_log", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
 		{"pos": Vector2(5.5, 1.6), "size": PrototypeObject.SizeVariant.SMALL, "veg": "berry_bush", "scale": 0.96, "flip": true, "tint": Color(1.0, 1.0, 0.98)},
-		{"pos": Vector2(-1.8, 4.6), "size": PrototypeObject.SizeVariant.SMALL, "veg": "fern_clump", "scale": 0.95, "flip": false, "tint": Color(1.0, 1.01, 0.98)},
+		{"pos": Vector2(-1.1, 4.7), "size": PrototypeObject.SizeVariant.SMALL, "veg": "fern_clump", "scale": 0.95, "flip": false, "tint": Color(1.0, 1.01, 0.98)},
 	]
 
 	for i in range(tree_specs.size()):
@@ -143,6 +150,26 @@ func _populate_environment_objects() -> void:
 			bool(spec["flip"]),
 			spec["tint"] as Color,
 			0.0
+		)
+
+	# Isonomicon-adapted woodland wildlife, mossy stone outpost ruin, and camp supply crate
+	var prop_specs: Array[Dictionary] = [
+		{"pos": Vector2(3.8, -2.0), "size": PrototypeObject.SizeVariant.MEDIUM, "prop": "bare_bear", "scale": 1.00, "flip": true, "tint": Color(1.0, 0.99, 0.97)},
+		{"pos": Vector2(7.7, -0.2), "size": PrototypeObject.SizeVariant.LARGE, "prop": "ancient_ruin", "scale": 1.00, "flip": false, "tint": Color(0.96, 0.95, 0.92)},
+		{"pos": Vector2(3.0, 2.9), "size": PrototypeObject.SizeVariant.SMALL, "prop": "wooden_crate", "scale": 1.00, "flip": false, "tint": Color(1.0, 0.99, 0.97)},
+	]
+	for pspec in prop_specs:
+		var prop_obj := ROCK_SCENE.instantiate() as PrototypeObject
+		_depth_sorter.add_child(prop_obj)
+		prop_obj.configure(
+			PrototypeObject.Category.PROP,
+			pspec["size"] as PrototypeObject.SizeVariant,
+			pspec["pos"] as Vector2,
+			float(pspec["scale"]),
+			bool(pspec["flip"]),
+			pspec["tint"] as Color,
+			0.0,
+			str(pspec["prop"])
 		)
 
 

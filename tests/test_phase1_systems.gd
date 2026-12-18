@@ -170,12 +170,26 @@ func _test_organic_island_landmarks_and_lighting(
 	_assert_true(not IslandLayout.is_island_tile(Vector2i(10, 10)), "outer corner is outside island")
 
 	var landmarks: int = 0
+	var saw_oklab_flame := false
 	for child in sorter.get_children():
 		if child is LandmarkLight:
 			landmarks += 1
 			var lm := child as LandmarkLight
 			_assert_true(lm.get_node_or_null("GlowLight") is PointLight2D, "landmark has PointLight2D")
-	_assert_true(landmarks >= 3, "shrine and path lanterns present")
+			var flame := lm.get_node_or_null("FlameSprite") as Sprite2D
+			if flame != null and flame.material is ShaderMaterial:
+				saw_oklab_flame = true
+	_assert_true(landmarks >= 4, "shrine, campfire, and path lanterns present")
+	_assert_true(saw_oklab_flame, "isonomicon Oklab flame shader active on campfire")
+
+	var props_count: int = 0
+	for child in sorter.get_children():
+		if child is PrototypeObject and (child as PrototypeObject).category == PrototypeObject.Category.PROP:
+			props_count += 1
+	_assert_true(props_count >= 3, "isonomicon wildlife and outpost props present")
+
+	var terrain := world.get_node_or_null("GroundLayer/TerrainRenderer") as TerrainRenderer
+	_assert_true(terrain != null and terrain.material is ShaderMaterial, "TerrainRenderer uses Oklab cube shader")
 
 	var player_sprite := player.get_node("VisualSprite") as Sprite2D
 	_assert_true(player_sprite.texture is CanvasTexture and (player_sprite.texture as CanvasTexture).normal_texture != null, "player has normal-mapped CanvasTexture")

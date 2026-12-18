@@ -8,6 +8,7 @@ extends Node2D
 enum Category {
 	TREE,
 	ROCK,
+	PROP,
 }
 
 enum SizeVariant {
@@ -124,6 +125,27 @@ const VEGETATION_SPECS: Dictionary = {
 	},
 }
 
+const PROP_SPECS: Dictionary = {
+	"bare_bear": {
+		"path": "res://assets/environment/bare_bear.png",
+		"offset": Vector2(-15.0, -26.0),
+		"shadow_scale": Vector2(0.86, 0.68),
+		"shadow_pos": Vector2(5.0, 2.5),
+	},
+	"ancient_ruin": {
+		"path": "res://assets/environment/ancient_ruin.png",
+		"offset": Vector2(-26.0, -43.0),
+		"shadow_scale": Vector2(1.42, 1.08),
+		"shadow_pos": Vector2(8.0, 4.0),
+	},
+	"wooden_crate": {
+		"path": "res://assets/environment/wooden_crate.png",
+		"offset": Vector2(-10.0, -14.0),
+		"shadow_scale": Vector2(0.56, 0.44),
+		"shadow_pos": Vector2(3.5, 2.0),
+	},
+}
+
 @export var category: Category = Category.TREE
 @export var size_variant: SizeVariant = SizeVariant.MEDIUM
 @export var vegetation_id: String = ""
@@ -215,6 +237,18 @@ func _apply_visual_variant() -> void:
 			mat.set_shader_parameter("phase_offset", wind_phase)
 			mat.set_shader_parameter("sway_pixels", float(spec["sway"]))
 			_sprite.material = mat
+	elif category == Category.PROP:
+		var prop_id: String = vegetation_id if PROP_SPECS.has(vegetation_id) else "wooden_crate"
+		var prop_spec: Dictionary = PROP_SPECS[prop_id]
+		var prop_diff: String = prop_spec["path"] as String
+		var prop_norm: String = prop_diff.trim_suffix(".png") + "_n.png"
+		var prop_tex := _build_canvas_texture(prop_diff, prop_norm)
+		_sprite.texture = prop_tex
+		var p_offset: Vector2 = prop_spec["offset"] as Vector2
+		if flip_horizontal and prop_tex != null:
+			p_offset.x = -(float(prop_tex.get_width()) + p_offset.x)
+		_sprite.offset = p_offset
+		_shadow.visible = false
 	else:
 		match size_variant:
 			SizeVariant.SMALL, SizeVariant.MEDIUM:
@@ -248,6 +282,13 @@ func get_shadow_spec() -> Dictionary:
 		return {
 			"scale": (spec["shadow_scale"] as Vector2) * visual_scale,
 			"offset": spec["shadow_pos"] as Vector2,
+		}
+	if category == Category.PROP:
+		var prop_id: String = vegetation_id if PROP_SPECS.has(vegetation_id) else "wooden_crate"
+		var prop_spec: Dictionary = PROP_SPECS[prop_id]
+		return {
+			"scale": (prop_spec["shadow_scale"] as Vector2) * visual_scale,
+			"offset": prop_spec["shadow_pos"] as Vector2,
 		}
 	if size_variant == SizeVariant.LARGE:
 		return {"scale": Vector2(1.12, 0.88) * visual_scale, "offset": Vector2(5.0, 3.0)}

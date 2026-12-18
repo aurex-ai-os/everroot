@@ -24,7 +24,12 @@ enum TileKind {
 	STONE_MOSSY,
 	STONE_FLAGSTONE,
 	STONE_EDGE_GRASS,
+	STONE_ROCKY,
+	SAND_SHORE,
+	WATER_RIVER,
 }
+
+const CUBE_OKLAB_SHADER := preload("res://shaders/terrain_cube_oklab.gdshader")
 
 var _tile_textures: Dictionary = {}
 var _decal_textures: Dictionary = {}
@@ -35,6 +40,10 @@ var _decals: Array[Dictionary] = []
 
 func _ready() -> void:
 	_load_textures()
+	if material == null:
+		var mat := ShaderMaterial.new()
+		mat.shader = CUBE_OKLAB_SHADER
+		material = mat
 
 
 func _make_canvas_tex(base_path: String) -> CanvasTexture:
@@ -66,6 +75,9 @@ func _load_textures() -> void:
 		TileKind.STONE_MOSSY: _make_canvas_tex("res://assets/terrain/stone_mossy"),
 		TileKind.STONE_FLAGSTONE: _make_canvas_tex("res://assets/terrain/stone_flagstone"),
 		TileKind.STONE_EDGE_GRASS: _make_canvas_tex("res://assets/terrain/stone_edge_grass"),
+		TileKind.STONE_ROCKY: _make_canvas_tex("res://assets/terrain/stone_rocky"),
+		TileKind.SAND_SHORE: _make_canvas_tex("res://assets/terrain/sand_shore"),
+		TileKind.WATER_RIVER: _make_canvas_tex("res://assets/terrain/water_river"),
 	}
 	_decal_textures = {
 		"tuft_0": load("res://assets/terrain/decal_grass_tuft_0.png") as Texture2D,
@@ -140,6 +152,8 @@ func _populate_micro_decals(kind_map: Dictionary, avoid_grid_positions: Array[Ve
 	for tile in _tiles:
 		var coords: Vector2i = tile["coords"]
 		var kind: int = tile["kind"]
+		if kind == TileKind.WATER_RIVER:
+			continue
 		var roll: float = _hash2(coords.x, coords.y, 509)
 		var rx: float = lerpf(0.22, 0.78, _hash2(coords.x, coords.y, 613))
 		var ry: float = lerpf(0.22, 0.78, _hash2(coords.x, coords.y, 719))
@@ -154,7 +168,10 @@ func _populate_micro_decals(kind_map: Dictionary, avoid_grid_positions: Array[Ve
 			continue
 
 		var decal_key: String = ""
-		if _is_dirt(kind):
+		if kind == TileKind.SAND_SHORE:
+			if roll < 0.36:
+				decal_key = "pebbles_0" if roll < 0.18 else "pebbles_1"
+		elif _is_dirt(kind):
 			if roll < 0.18:
 				decal_key = "pebbles_0" if roll < 0.09 else "pebbles_1"
 			elif roll < 0.28:
@@ -239,11 +256,20 @@ func _pick_base_tile_kind(coords: Vector2i) -> int:
 			return TileKind.DIRT_PEBBLES
 		return TileKind.DIRT_DARK
 
+	# Serene shallow spring pond & sandy shore nested at the SW carved bay
+	var pond_d: float = p.distance_to(Vector2(-3.2, 4.4))
+	if pond_d < 1.48:
+		return TileKind.WATER_RIVER
+	if pond_d < 2.25:
+		return TileKind.SAND_SHORE
+
 	# Stone outcrops in north-west cove and eastern promontory
 	if p.distance_to(Vector2(-4.8, -4.5)) < 1.85:
 		return TileKind.STONE_MOSSY if h < 0.52 else TileKind.STONE_FLAGSTONE
 	if p.distance_to(Vector2(7.6, 0.8)) < 1.95:
-		return TileKind.STONE_COBBLE if h < 0.50 else TileKind.STONE_MOSSY
+		if h < 0.34:
+			return TileKind.STONE_ROCKY
+		return TileKind.STONE_COBBLE if h < 0.68 else TileKind.STONE_MOSSY
 
 	# Rich natural grass variations in organic clusters
 	var macro: float = sin(fx * 0.38 + cos(fy * 0.32)) * 0.65 + cos(fy * 0.42 - fx * 0.25) * 0.35
@@ -270,7 +296,7 @@ func _is_dirt(kind: int) -> bool:
 
 
 func _is_stone(kind: int) -> bool:
-	return kind >= TileKind.STONE_COBBLE and kind <= TileKind.STONE_EDGE_GRASS
+	return kind >= TileKind.STONE_COBBLE and kind <= TileKind.STONE_ROCKY
 
 
 func _distance_to_polyline(point: Vector2, polyline: Array[Vector2]) -> float:

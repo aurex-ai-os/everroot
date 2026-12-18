@@ -21,9 +21,10 @@ Main (Node, GameManager)                       [scenes/main/main.tscn]
 │   ├── SortableEntities (Node2D, DepthSorter)
 │   │   ├── PrototypePlayer (Node2D, PrototypePlayer) [scenes/player/prototype_player.tscn]
 │   │   ├── CrystalShrine (Node2D, LandmarkLight)     [scenes/objects/shrine.tscn]
+│   │   ├── Campfire (Node2D, LandmarkLight)          [scenes/objects/campfire.tscn]
 │   │   ├── LanternPost instances (LandmarkLight)     [scenes/objects/lantern.tscn]
 │   │   ├── Tree/Vegetation instances (PrototypeObject) [scenes/objects/tree.tscn]
-│   │   └── Rock instances (PrototypeObject)          [scenes/objects/rock.tscn]
+│   │   └── Rock & Prop instances (PrototypeObject)   [scenes/objects/rock.tscn]
 │   └── ForegroundLayer (Node2D)
 │       └── SortDiagnostics (Node2D, SortDiagnostics)
 ├── CameraController (Camera2D, CameraController)

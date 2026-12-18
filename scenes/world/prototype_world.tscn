@@ -15,13 +15,13 @@ light_mode = 1
 script = ExtResource("1_world")
 
 [node name="WorldAmbientModulate" type="CanvasModulate" parent="."]
-color = Color(0.68, 0.75, 0.86, 1)
+color = Color(0.75, 0.78, 0.82, 1)
 
 [node name="SunLight" type="DirectionalLight2D" parent="."]
 rotation = -0.837758
-color = Color(1, 0.94, 0.78, 1)
-energy = 0.62
-height = 0.55
+color = Color(1, 0.94, 0.80, 1)
+energy = 0.44
+height = 0.62
 
 [node name="BackgroundLayer" type="Node2D" parent="."]
 
