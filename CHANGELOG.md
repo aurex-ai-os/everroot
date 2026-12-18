@@ -6,6 +6,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.4.0] - 2026-12-18
+
+### Added
+- **Animated Water Surface, Shimmer & Wading Physics (`shaders/water_animated.gdshader`, `scripts/world/water_surface.gd`)**:
+  - Dedicated `WaterSurface` layer over SW cove `WATER_RIVER` tiles rendering continuous world-space caustic ripples, sine swells, dynamic normal waves lit by `DirectionalLight2D`, and animated shoreline lapping foam.
+  - Hydrodynamic water physics in `scripts/player/prototype_player.gd` + `scripts/world/terrain_renderer.gd`: depth query (`get_water_depth_at_grid()`), speed viscosity drag (`0.48x` at full depth), buoyant momentum damping, submerged boot bobbing/offset, and live concentric elliptical splash ripple wakes around the player's feet.
+- **Solid Ground-Footprint Collision for Trees & All World Objects**:
+  - Added physical `StaticBody2D` + `CollisionShape2D` ground colliders (`world_colliders` group) and tight isometric trunk/base collision radii across every `PrototypeObject` (all trees, saplings, bushes, stumps, logs, rocks, bear, ruin, crate) and every `LandmarkLight` (Crystal Shrine, Campfire, Lantern Posts).
+  - Multi-iteration circle-slide collision solver in `PrototypePlayer` preventing pass-through on trunks and bases while keeping behind-canopy depth sorting smooth and natural.
+- **Automated Collision & Water Physics Tests (`tests/test_phase1_systems.gd`)**:
+  - Added verification for trunk/rock/shrine/prop obstacle blocking and pond wading drag + active `WaterSurface` shader (**123 / 123** passing assertions).
+
+### Changed
+- **Smooth HD Non-Pixelated Rendering Pipeline**:
+  - Switched `project.godot` display stretch mode to `canvas_items`, set `default_texture_filter=1` (`Linear`), and disabled `snap_2d_transforms_to_pixel` / `snap_2d_vertices_to_pixel` so the game renders natively at crisp HD window resolution (`1280x720`+).
+  - Re-extracted all 15 hand-painted vegetation sprites from high-res source art at `3x` resolution with smooth anti-aliased Lanczos edges and regenerated `*_n.png` normal maps, alongside `3x` (`192x192`) smooth-edged terrain cubes, props, and player sprites scaled cleanly back into exact `64x32` world geometry.
+  - Updated `terrain_cube_oklab.gdshader`, `entity_lit.gdshader`, `foliage_sway.gdshader`, `isonomicon_oklab.gdshader` (4-tap bilinear Oklab blend), and `warm_atmosphere.gdshader` to remove quantized pixel snapping.
+
+---
+
 ## [0.3.0] - 2026-12-18
 
 ### Added

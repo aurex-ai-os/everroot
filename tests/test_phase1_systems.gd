@@ -30,6 +30,8 @@ func run_all(tree: SceneTree) -> bool:
 	_test_camera_follow_and_zoom(player, camera)
 	_test_debug_grid_default_off_and_toggle(world)
 	_test_organic_island_landmarks_and_lighting(world, player, sorter)
+	_test_solid_object_collisions(player, sorter)
+	_test_water_physics_and_animation(world, player)
 
 	main.queue_free()
 	print("[TestPhase1Systems] Passed: %d | Failed: %d" % [passed, failed])
@@ -56,7 +58,7 @@ func _test_eight_direction_movement(player: PrototypePlayer) -> void:
 		Vector2(-1, -1),  # NW
 	]
 	for d in dirs:
-		player.set_grid_position(Vector2(0.5, 0.5))
+		player.set_grid_position(Vector2(1.4, -5.0))
 		var start_world: Vector2 = player.global_position
 		player.apply_movement(d.normalized(), false, 0.25)
 		var delta_world: Vector2 = player.global_position - start_world
@@ -64,12 +66,12 @@ func _test_eight_direction_movement(player: PrototypePlayer) -> void:
 		_assert_true(delta_world.length() > 1.0 and dot > 0.90, "8-dir movement %s" % d)
 
 	# Verify Shift running moves faster than walking
-	player.set_grid_position(Vector2(0.5, 0.5))
+	player.set_grid_position(Vector2(1.4, -5.0))
 	var walk_start: Vector2 = player.grid_position
 	player.apply_movement(Vector2(1, 0), false, 0.2)
 	var walk_dist: float = (player.grid_position - walk_start).length()
 
-	player.set_grid_position(Vector2(0.5, 0.5))
+	player.set_grid_position(Vector2(1.4, -5.0))
 	var run_start: Vector2 = player.grid_position
 	player.apply_movement(Vector2(1, 0), true, 0.2)
 	var run_dist: float = (player.grid_position - run_start).length()
@@ -195,3 +197,57 @@ func _test_organic_island_landmarks_and_lighting(
 	_assert_true(player_sprite.texture is CanvasTexture and (player_sprite.texture as CanvasTexture).normal_texture != null, "player has normal-mapped CanvasTexture")
 	_assert_true(world.get_node_or_null("GroundLayer/GroundShadows") is GroundShadows, "GroundShadows pass present")
 	_assert_true(world.get_node_or_null("SunLight") is DirectionalLight2D, "DirectionalLight2D present")
+
+
+func _test_solid_object_collisions(player: PrototypePlayer, sorter: DepthSorter) -> void:
+	var tested_tree := false
+	var tested_landmark := false
+	var tested_prop := false
+
+	for child in sorter.get_children():
+		if child is PrototypeObject:
+			var obj := child as PrototypeObject
+			if obj.category == PrototypeObject.Category.TREE and not tested_tree:
+				tested_tree = _verify_collider_blocks_player(player, obj.grid_position, obj.collision_radius_grid, "tree trunk blocks pass-through")
+			elif obj.category == PrototypeObject.Category.PROP and not tested_prop:
+				tested_prop = _verify_collider_blocks_player(player, obj.grid_position, obj.collision_radius_grid, "prop blocks pass-through")
+		elif child is LandmarkLight and not tested_landmark:
+			var lm := child as LandmarkLight
+			tested_landmark = _verify_collider_blocks_player(player, lm.grid_position, lm.collision_radius_grid, "landmark blocks pass-through")
+
+	_assert_true(tested_tree and tested_landmark and tested_prop, "colliders verified for trees, landmarks, and props")
+
+
+func _verify_collider_blocks_player(player: PrototypePlayer, target_pos: Vector2, obj_r: float, label: String) -> bool:
+	var approach_start: Vector2 = target_pos + Vector2(0.0, obj_r + player.collision_radius_grid + 0.35)
+	player.set_grid_position(approach_start)
+	for _i in range(12):
+		# Push screen UP (into target_pos, since target_pos is directly NW/up from +Y? Use direct screen vector toward target)
+		var delta_world: Vector2 = IsoCoordinates.grid_to_world(target_pos) - IsoCoordinates.grid_to_world(player.grid_position)
+		if delta_world.length() < 0.01:
+			break
+		player.apply_movement(delta_world.normalized(), false, 0.08)
+	var final_dist: float = player.grid_position.distance_to(target_pos)
+	_assert_true(final_dist >= (player.collision_radius_grid + obj_r) - 0.02, label)
+	return true
+
+
+func _test_water_physics_and_animation(world: PrototypeWorld, player: PrototypePlayer) -> void:
+	var terrain := world.get_node_or_null("GroundLayer/TerrainRenderer") as TerrainRenderer
+	var water_surf := world.get_node_or_null("GroundLayer/WaterSurface") as WaterSurface
+	_assert_true(water_surf != null and water_surf.material is ShaderMaterial, "animated WaterSurface shader active")
+	_assert_true(terrain != null and terrain.is_water_at_grid(Vector2(-3.2, 4.4)), "SW pond center tile is water")
+	_assert_true(not terrain.is_water_at_grid(Vector2(0.5, 0.5)), "island plaza is dry land")
+
+	# Dry speed comparison vs wading drag speed in water
+	player.set_grid_position(Vector2(1.4, -5.0))
+	var dry_start: Vector2 = player.grid_position
+	player.apply_movement(Vector2(1.0, 0.0), false, 0.16)
+	var dry_dist: float = (player.grid_position - dry_start).length()
+
+	player.set_grid_position(Vector2(-3.2, 4.4))
+	_assert_true(player.is_in_water and player.water_depth > 0.3, "player detects water depth")
+	var water_start: Vector2 = player.grid_position
+	player.apply_movement(Vector2(1.0, 0.0), false, 0.16)
+	var water_dist: float = (player.grid_position - water_start).length()
+	_assert_true(water_dist < dry_dist * 0.85, "water wading slows movement via hydrodynamic drag")

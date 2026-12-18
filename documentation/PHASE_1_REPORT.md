@@ -125,3 +125,20 @@ Note on test environment: The installed engine on this workstation is `Godot 4.8
   - `TestPhase1Systems`: **68 / 68 Passed**
   - Total: **114 / 114 Passed**, 0 failures.
 - **Live OpenGL Benchmark & Visual Inspection**: Verified zero shader errors, `90` rendered frames in `1.505s` (`59.8` FPS under VSync), crisp `Nearest` cube edges, accurate pond/path/entity sorting, and clean shadows across `0.50x`, `1.00x`, and `2.00x` captures.
+
+---
+
+## 9. Smooth HD Rendering, Interactive Water Physics & Solid Object Collision (`v0.4.0`)
+
+### Changes Implemented
+- **Smooth HD Non-Pixelated Rendering**: Switched `project.godot` to `window/stretch/mode="canvas_items"`, `default_texture_filter=1` (`Linear`), disabled 2D pixel snapping, re-extracted all 15 painted trees/foliage at `3x` smooth Lanczos resolution (`120px`–`366px`) with matching `*_n.png` normal maps, upgraded terrain cubes to smooth-edged `192x192` tiles drawn into exact `64x64` world rectangles, upgraded props/landmarks/player to `3x` smooth art, and updated all shaders (`terrain_cube_oklab`, `entity_lit`, `foliage_sway`, `isonomicon_oklab` 4-tap bilinear decode, `warm_atmosphere`) for smooth HD sampling.
+- **Animated Water & Hydrodynamic Physics**: Added `shaders/water_animated.gdshader` and `scripts/world/water_surface.gd` (`WaterSurface`) for continuous world-space caustic ripples, sunlight normal reflections, shoreline foam, and live player foot wake rings; added water depth detection, viscosity drag (`0.48x` at pond core), wet inertia damping, and buoyant submerge bobbing in `PrototypePlayer`.
+- **Physical Solid Collisions**: Added `StaticBody2D` / `CollisionShape2D` ground footprint colliders (`world_colliders`) and calibrated trunk/base radii across all `PrototypeObject` (trees, bushes, stumps, logs, rocks, props) and `LandmarkLight` entities, enforced via multi-pass circle-slide collision in `PrototypePlayer.apply_movement()`.
+
+### Latest Verification Results (`v0.4.0`)
+- **Automated Test Suite** (`godot --headless --path /home/hell/everroot --script tests/run_tests.gd`):
+  - `TestIsoCoordinates`: **46 / 46 Passed**
+  - `TestPhase1Systems`: **77 / 77 Passed** (including solid trunk/rock/shrine/prop collision & water wading drag tests)
+  - Total: **123 / 123 Passed**, 0 failures.
+- **Live OpenGL Verification (`DISPLAY=:1`, NVIDIA RTX 3050)**:
+  - Zero shader compilation or runtime errors, `74` rendered frames in `1.21s` (`61.1` FPS under VSync), smooth foliage/terrain edges at `1280x720`, and verified animated concentric wading ripples in the SW cove pond.

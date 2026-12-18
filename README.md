@@ -1,16 +1,16 @@
 # Everroot
 
-> **A 2.5D isometric pixel-art survival sandbox RPG built in Godot 4 (`GDScript`).**
+> **A 2.5D isometric survival sandbox RPG built in Godot 4 (`GDScript`) with smooth hand-painted HD rendering.**
 
-Everroot combines a pastel hand-painted pixel-art diorama aesthetic with crisp `Nearest`-filtered 2.5D rendering, mathematically reversible isometric spatial math, deterministic ground-anchor depth sorting, and a modular, test-verified architecture.
+Everroot combines smooth hand-painted `3x` HD diorama artwork with `canvas_items` native-resolution rendering, mathematically reversible `64x32` isometric spatial math, animated interactive water physics, physical trunk/object ground collision, deterministic ground-anchor depth sorting, and a modular test-verified architecture.
 
 ---
 
 ## Preview
 
-| 1.00x Gameplay View (Pastel Terrain & Shader Pass) | 0.50x Isometric Island Overview (Grid & Rim) |
-| :---: | :---: |
-| ![Gameplay Preview](documentation/screenshots/preview_1x.png) | ![Island Overview](documentation/screenshots/preview_overview.png) |
+| 1.00x HD Gameplay View (Smooth Foliage, Oklab Cubes & Campfire) | Interactive Animated Water Physics & Ripples | 0.55x Full Island Overview |
+| :---: | :---: | :---: |
+| ![Gameplay Preview](documentation/screenshots/preview_1x.png) | ![Water Wading Physics](documentation/screenshots/preview_water_physics.png) | ![Island Overview](documentation/screenshots/preview_overview.png) |
 
 ---
 
@@ -35,9 +35,12 @@ Everroot combines a pastel hand-painted pixel-art diorama aesthetic with crisp `
 - **8-Direction Player & Independent Camera**
   - Screen-space 8-directional traversal (`WASD` / Arrow keys + `Shift` run) mapped cleanly into uniform isometric grid velocity with an 8-direction pixel-art explorer spritesheet.
   - Independent `Camera2D` (`CameraController`) with frame-rate-independent exponential smoothing and clamped wheel zoom (`0.50x`–`3.00x`).
-- **Unified Warm Sunlit Shader Pipeline**
-  - `warm_atmosphere.gdshader` (`hint_screen_texture`, `filter_nearest`): luminance split-toning, soft top-left sunlight wash, and subtle vignette while keeping UI sharp.
-  - `entity_lit.gdshader` & `foliage_sway.gdshader`: softened umber ink outlines, directional top-left sunlight highlights, and pixel-snapped canopy wind sway.
+- **Animated Water Surface & Hydrodynamic Wading Physics (`WaterSurface`, `water_animated.gdshader`)**
+  - Seamless world-space flowing caustic waves, sunlit normal reflections, shoreline foam, hydrodynamic speed drag, buoyant vertical bobbing, and expanding concentric player splash wakes.
+- **Physical Solid World Collision (`PrototypeObject`, `LandmarkLight`, `PrototypePlayer`)**
+  - Every tree trunk, bush, stump, log, rock, landmark, crate, wildlife bear, and ruin carries a physical `StaticBody2D` / `CollisionShape2D` ground collider (`world_colliders`) with multi-pass sliding collision at ground level while allowing natural behind-canopy sorting.
+- **Smooth HD Non-Pixelated Rendering Pipeline**
+  - `canvas_items` native display rasterization with `Linear` texture filtering, `3x` smooth-edge painted vegetation, terrain cubes (`192x192`), props, and smooth bilinear shaders (`foliage_sway.gdshader`, `entity_lit.gdshader`, `terrain_cube_oklab.gdshader`, `isonomicon_oklab.gdshader`, `warm_atmosphere.gdshader`).
 - **Live Debug HUD & Visual Diagnostics**
   - Fixed-screen `CanvasLayer` telemetry panel (`FPS`, facing, world coordinates, grid coordinates, tile index, camera zoom, sort rank/Y, grid & sort diagnostic states).
 
@@ -62,7 +65,7 @@ Everroot combines a pastel hand-painted pixel-art diorama aesthetic with crisp `
 - **Language**: Typed GDScript
 - **Base Viewport**: `640 x 360` (`viewport` stretch mode, `1280 x 720` default window override)
 - **Tile Dimensions**: `64 x 32` pixels
-- **Texture Filtering**: `Nearest` + 2D pixel transform/vertex snapping
+- **Texture Filtering**: `Linear` (`canvas_items` native-resolution HD stretch with `3x` anti-aliased painted sprites & cubes)
 
 ---
 

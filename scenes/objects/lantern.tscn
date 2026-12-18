@@ -7,7 +7,7 @@
 [sub_resource type="CanvasTexture" id="CanvasTexture_lantern"]
 diffuse_texture = ExtResource("2_diff")
 normal_texture = ExtResource("3_norm")
-texture_filter = 1
+texture_filter = 2
 
 [sub_resource type="Gradient" id="Gradient_amber"]
 offsets = PackedFloat32Array(0, 0.42, 1)

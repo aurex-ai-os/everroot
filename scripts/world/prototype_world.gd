@@ -12,6 +12,7 @@ const CAMPFIRE_SCENE: PackedScene = preload("res://scenes/objects/campfire.tscn"
 @export var config: WorldConfig
 
 @onready var _terrain_renderer: TerrainRenderer = $GroundLayer/TerrainRenderer
+@onready var _water_surface: WaterSurface = $GroundLayer/WaterSurface
 @onready var _debug_grid: DebugGrid = $GroundLayer/DebugGrid
 @onready var _depth_sorter: DepthSorter = $SortableEntities
 @onready var _player: PrototypePlayer = $SortableEntities/PrototypePlayer
@@ -33,11 +34,14 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _player != null and _debug_grid != null:
-		var current_tile: Vector2i = _player.get_current_tile()
-		if current_tile != _last_player_tile:
-			_last_player_tile = current_tile
-			_debug_grid.set_highlighted_tile(current_tile)
+	if _player != null:
+		if _debug_grid != null:
+			var current_tile: Vector2i = _player.get_current_tile()
+			if current_tile != _last_player_tile:
+				_last_player_tile = current_tile
+				_debug_grid.set_highlighted_tile(current_tile)
+		if _water_surface != null:
+			_water_surface.set_player_wake(_player.global_position, _player.water_depth, _player.get_speed_normalized())
 
 
 func _setup_terrain_and_grid() -> void:
@@ -48,6 +52,8 @@ func _setup_terrain_and_grid() -> void:
 		elif child is LandmarkLight:
 			occupied.append((child as LandmarkLight).grid_position)
 	_terrain_renderer.generate_terrain(IslandLayout.SCAN_MIN, IslandLayout.SCAN_MAX, config.tile_size, occupied)
+	if _water_surface != null:
+		_water_surface.configure_water_tiles(_terrain_renderer.get_water_tiles(), _terrain_renderer.get_water_tile_set(), config.tile_size)
 	_debug_grid.configure(IslandLayout.SCAN_MIN, IslandLayout.SCAN_MAX, config.tile_size)
 	_debug_grid.visible = false
 
@@ -69,12 +75,14 @@ func _setup_player() -> void:
 func _populate_environment_objects() -> void:
 	# Central focal landmark: glowing Cyan Crystal Shrine on the central stone plaza
 	var shrine := SHRINE_SCENE.instantiate() as LandmarkLight
+	shrine.collision_radius_grid = 0.40
 	_depth_sorter.add_child(shrine)
 	shrine.configure(Vector2(0.2, -0.3))
 
 	# Animated Oklab-decoded campfire hearth (isonomicon Fire) along south meadow trail
 	var campfire := CAMPFIRE_SCENE.instantiate() as LandmarkLight
 	campfire.light_phase = 0.6
+	campfire.collision_radius_grid = 0.30
 	_depth_sorter.add_child(campfire)
 	campfire.configure(Vector2(2.3, 3.1))
 
@@ -86,6 +94,7 @@ func _populate_environment_objects() -> void:
 	for idx in range(lantern_positions.size()):
 		var lantern := LANTERN_SCENE.instantiate() as LandmarkLight
 		lantern.light_phase = float(idx) * 1.7
+		lantern.collision_radius_grid = 0.18
 		_depth_sorter.add_child(lantern)
 		lantern.configure(lantern_positions[idx])
 

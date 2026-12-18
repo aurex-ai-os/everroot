@@ -125,24 +125,47 @@ const VEGETATION_SPECS: Dictionary = {
 	},
 }
 
+const HD_ASSET_SCALE: float = 3.0
+
+const TREE_COLLISION_RADII: Dictionary = {
+	"pine_tall": 0.28,
+	"oak_medium": 0.22,
+	"sapling": 0.16,
+	"oak_wide": 0.30,
+	"ancient_moss_tree": 0.30,
+	"birch_tree": 0.20,
+	"spruce_dark": 0.24,
+	"autumn_oak": 0.22,
+	"gnarled_mushroom_tree": 0.28,
+	"hollow_stump": 0.30,
+	"blossom_tree": 0.22,
+	"berry_bush": 0.22,
+	"fern_clump": 0.16,
+	"mossy_log": 0.32,
+	"leaf_bush": 0.22,
+}
+
 const PROP_SPECS: Dictionary = {
 	"bare_bear": {
 		"path": "res://assets/environment/bare_bear.png",
 		"offset": Vector2(-15.0, -26.0),
 		"shadow_scale": Vector2(0.86, 0.68),
 		"shadow_pos": Vector2(5.0, 2.5),
+		"radius": 0.28,
 	},
 	"ancient_ruin": {
 		"path": "res://assets/environment/ancient_ruin.png",
 		"offset": Vector2(-26.0, -43.0),
 		"shadow_scale": Vector2(1.42, 1.08),
 		"shadow_pos": Vector2(8.0, 4.0),
+		"radius": 0.48,
 	},
 	"wooden_crate": {
 		"path": "res://assets/environment/wooden_crate.png",
 		"offset": Vector2(-10.0, -14.0),
 		"shadow_scale": Vector2(0.56, 0.44),
 		"shadow_pos": Vector2(3.5, 2.0),
+		"radius": 0.20,
 	},
 }
 
@@ -155,6 +178,10 @@ const PROP_SPECS: Dictionary = {
 @export var flip_horizontal: bool = false
 @export var tint_variation: Color = Color.WHITE
 @export var wind_phase: float = 0.0
+@export var collision_radius_grid: float = 0.24
+
+var _footprint_body: StaticBody2D
+var _footprint_shape: CollisionShape2D
 
 @onready var _shadow: Sprite2D = $GroundShadow
 @onready var _sprite: Sprite2D = $VisualSprite
@@ -204,7 +231,8 @@ func _apply_visual_variant() -> void:
 
 	_sprite.centered = false
 	_sprite.flip_h = flip_horizontal
-	_sprite.scale = Vector2(visual_scale, visual_scale)
+	var hd_scale: float = visual_scale / HD_ASSET_SCALE
+	_sprite.scale = Vector2(hd_scale, hd_scale)
 	_sprite.modulate = tint_variation
 
 	if category == Category.TREE:
@@ -219,12 +247,13 @@ func _apply_visual_variant() -> void:
 					resolved_id = "ancient_moss_tree"
 
 		var spec: Dictionary = VEGETATION_SPECS[resolved_id]
+		collision_radius_grid = float(TREE_COLLISION_RADII.get(resolved_id, 0.24)) * visual_scale
 		var diff_path: String = spec["path"] as String
 		var norm_path: String = diff_path.trim_suffix(".png") + "_n.png"
 		var ctex := _build_canvas_texture(diff_path, norm_path)
 		_sprite.texture = ctex
 
-		var base_offset: Vector2 = spec["offset"] as Vector2
+		var base_offset: Vector2 = (spec["offset"] as Vector2) * HD_ASSET_SCALE
 		if flip_horizontal and ctex != null:
 			base_offset.x = -(float(ctex.get_width()) + base_offset.x)
 		_sprite.offset = base_offset
@@ -240,11 +269,12 @@ func _apply_visual_variant() -> void:
 	elif category == Category.PROP:
 		var prop_id: String = vegetation_id if PROP_SPECS.has(vegetation_id) else "wooden_crate"
 		var prop_spec: Dictionary = PROP_SPECS[prop_id]
+		collision_radius_grid = float(prop_spec.get("radius", 0.24)) * visual_scale
 		var prop_diff: String = prop_spec["path"] as String
 		var prop_norm: String = prop_diff.trim_suffix(".png") + "_n.png"
 		var prop_tex := _build_canvas_texture(prop_diff, prop_norm)
 		_sprite.texture = prop_tex
-		var p_offset: Vector2 = prop_spec["offset"] as Vector2
+		var p_offset: Vector2 = (prop_spec["offset"] as Vector2) * HD_ASSET_SCALE
 		if flip_horizontal and prop_tex != null:
 			p_offset.x = -(float(prop_tex.get_width()) + p_offset.x)
 		_sprite.offset = p_offset
@@ -252,18 +282,22 @@ func _apply_visual_variant() -> void:
 	else:
 		match size_variant:
 			SizeVariant.SMALL, SizeVariant.MEDIUM:
+				collision_radius_grid = 0.22 * visual_scale
 				_sprite.texture = _build_canvas_texture(
 					"res://assets/environment/rock_small.png",
 					"res://assets/environment/rock_small_n.png"
 				)
-				_sprite.offset = Vector2(-17.0, -23.0)
+				_sprite.offset = Vector2(-17.0, -23.0) * HD_ASSET_SCALE
 			SizeVariant.LARGE:
+				collision_radius_grid = 0.34 * visual_scale
 				_sprite.texture = _build_canvas_texture(
 					"res://assets/environment/rock_large.png",
 					"res://assets/environment/rock_large_n.png"
 				)
-				_sprite.offset = Vector2(-28.0, -38.0)
+				_sprite.offset = Vector2(-28.0, -38.0) * HD_ASSET_SCALE
 		_shadow.visible = false
+
+	_sync_physics_collider()
 
 
 ## Returns ground-plane directional shadow scale and down-right offset for GroundShadows.
@@ -295,10 +329,38 @@ func get_shadow_spec() -> Dictionary:
 	return {"scale": Vector2(0.64, 0.52) * visual_scale, "offset": Vector2(3.0, 2.0)}
 
 
+func get_collision_circle() -> Dictionary:
+	return {
+		"pos": grid_position,
+		"radius": collision_radius_grid,
+	}
+
+
+func _sync_physics_collider() -> void:
+	if not is_in_group("world_colliders"):
+		add_to_group("world_colliders")
+	if _footprint_body == null:
+		_footprint_body = get_node_or_null("FootprintBody") as StaticBody2D
+		if _footprint_body == null:
+			_footprint_body = StaticBody2D.new()
+			_footprint_body.name = "FootprintBody"
+			add_child(_footprint_body)
+	if _footprint_shape == null:
+		_footprint_shape = _footprint_body.get_node_or_null("FootprintShape") as CollisionShape2D
+		if _footprint_shape == null:
+			_footprint_shape = CollisionShape2D.new()
+			_footprint_shape.name = "FootprintShape"
+			_footprint_shape.shape = CircleShape2D.new()
+			_footprint_body.add_child(_footprint_shape)
+	var circle := _footprint_shape.shape as CircleShape2D
+	if circle != null:
+		circle.radius = maxf(2.0, collision_radius_grid * 32.0)
+
+
 func _build_canvas_texture(diff_path: String, norm_path: String) -> CanvasTexture:
 	var ctex := CanvasTexture.new()
 	ctex.diffuse_texture = load(diff_path) as Texture2D
 	if ResourceLoader.exists(norm_path):
 		ctex.normal_texture = load(norm_path) as Texture2D
-	ctex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ctex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	return ctex

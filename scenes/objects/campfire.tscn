@@ -11,12 +11,12 @@
 [sub_resource type="CanvasTexture" id="CanvasTexture_hearth"]
 diffuse_texture = ExtResource("2_diff")
 normal_texture = ExtResource("3_norm")
-texture_filter = 1
+texture_filter = 2
 
 [sub_resource type="CanvasTexture" id="CanvasTexture_flame"]
 diffuse_texture = ExtResource("6_fire")
 normal_texture = ExtResource("7_fire_n")
-texture_filter = 1
+texture_filter = 2
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_flame"]
 shader = ExtResource("4_shader")

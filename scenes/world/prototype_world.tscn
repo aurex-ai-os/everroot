@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player/prototype_player.tscn" id="5_player"]
 [ext_resource type="Script" path="res://scripts/world/sort_diagnostics.gd" id="6_diag"]
 [ext_resource type="Script" path="res://scripts/world/ground_shadows.gd" id="7_shadows"]
+[ext_resource type="Script" path="res://scripts/world/water_surface.gd" id="8_water"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shadows"]
 light_mode = 1
@@ -29,6 +30,9 @@ height = 0.62
 
 [node name="TerrainRenderer" type="Node2D" parent="GroundLayer"]
 script = ExtResource("2_terrain")
+
+[node name="WaterSurface" type="Node2D" parent="GroundLayer"]
+script = ExtResource("8_water")
 
 [node name="GroundShadows" type="Node2D" parent="GroundLayer" node_paths=PackedStringArray("depth_sorter")]
 material = SubResource("CanvasItemMaterial_shadows")

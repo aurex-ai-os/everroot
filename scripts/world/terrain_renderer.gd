@@ -36,6 +36,10 @@ var _decal_textures: Dictionary = {}
 var _tile_size: Vector2 = IsoCoordinates.DEFAULT_TILE_SIZE
 var _tiles: Array[Dictionary] = []
 var _decals: Array[Dictionary] = []
+var _water_tiles: Array[Vector2i] = []
+var _water_tile_set: Dictionary = {}
+
+const HD_ASSET_SCALE: float = 3.0
 
 
 func _ready() -> void:
@@ -50,7 +54,7 @@ func _make_canvas_tex(base_path: String) -> CanvasTexture:
 	var ctex := CanvasTexture.new()
 	ctex.diffuse_texture = load(base_path + ".png") as Texture2D
 	ctex.normal_texture = load(base_path + "_n.png") as Texture2D
-	ctex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ctex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	return ctex
 
 
@@ -104,6 +108,8 @@ func generate_terrain(
 	_tile_size = tile_size
 	_tiles.clear()
 	_decals.clear()
+	_water_tiles.clear()
+	_water_tile_set.clear()
 
 	var base_kind_map: Dictionary = {}
 
@@ -131,21 +137,25 @@ func generate_terrain(
 				"tint": tint,
 				"pos": draw_origin,
 			})
+			if kind == TileKind.WATER_RIVER:
+				_water_tiles.append(coords)
+				_water_tile_set[coords] = true
 
 	_populate_micro_decals(base_kind_map, avoid_grid_positions)
 	queue_redraw()
 
 
 func _draw() -> void:
+	var tile_draw_size := Vector2(_tile_size.x, _tile_size.x)
 	for tile in _tiles:
 		var tex: Texture2D = _tile_textures.get(tile["kind"])
 		if tex != null:
-			draw_texture(tex, tile["pos"], tile["tint"])
+			draw_texture_rect(tex, Rect2(tile["pos"], tile_draw_size), false, tile["tint"])
 
 	for decal in _decals:
 		var decal_tex: Texture2D = decal["tex"]
 		if decal_tex != null:
-			draw_texture(decal_tex, decal["pos"], decal["tint"])
+			draw_texture_rect(decal_tex, Rect2(decal["pos"], decal["size"]), false, decal["tint"])
 
 
 func _populate_micro_decals(kind_map: Dictionary, avoid_grid_positions: Array[Vector2]) -> void:
@@ -206,10 +216,12 @@ func _populate_micro_decals(kind_map: Dictionary, avoid_grid_positions: Array[Ve
 			continue
 
 		var world_pt: Vector2 = IsoCoordinates.grid_to_screen(grid_pt, _tile_size)
-		var draw_pos := (world_pt - Vector2(tex.get_width() * 0.5, tex.get_height() * 0.78)).round()
+		var decal_size := Vector2(tex.get_width(), tex.get_height()) / HD_ASSET_SCALE
+		var draw_pos := world_pt - Vector2(decal_size.x * 0.5, decal_size.y * 0.78)
 		_decals.append({
 			"tex": tex,
 			"pos": draw_pos,
+			"size": decal_size,
 			"tint": Color.WHITE,
 		})
 
@@ -285,6 +297,27 @@ func _pick_base_tile_kind(coords: Vector2i) -> int:
 	if h > 0.60:
 		return TileKind.GRASS_CLOVER
 	return TileKind.GRASS_MEDIUM
+
+
+func is_water_at_grid(grid_pos: Vector2) -> bool:
+	var cell := Vector2i(floori(grid_pos.x), floori(grid_pos.y))
+	return _water_tile_set.has(cell)
+
+
+## Returns normalized water depth [0.0..1.0] at grid_pos (0.0 on dry land).
+func get_water_depth_at_grid(grid_pos: Vector2) -> float:
+	if not is_water_at_grid(grid_pos):
+		return 0.0
+	var d: float = grid_pos.distance_to(Vector2(-3.2, 4.4))
+	return clampf(1.0 - (d / 1.55) * 0.65, 0.35, 1.0)
+
+
+func get_water_tiles() -> Array[Vector2i]:
+	return _water_tiles
+
+
+func get_water_tile_set() -> Dictionary:
+	return _water_tile_set
 
 
 func _is_grass(kind: int) -> bool:

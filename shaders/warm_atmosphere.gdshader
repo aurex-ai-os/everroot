@@ -2,7 +2,7 @@ shader_type canvas_item;
 
 // Unified warm sunlit color-grading and atmospheric post-process shader.
 // Uses filter_nearest on screen_texture to preserve crisp pixel-art edges without blur.
-uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_nearest;
+uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 
 uniform vec3 shadow_tint : source_color = vec3(0.11, 0.14, 0.16);
 uniform vec3 highlight_tint : source_color = vec3(1.04, 0.99, 0.86);

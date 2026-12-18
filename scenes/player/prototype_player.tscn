@@ -14,7 +14,7 @@ shader_parameter/outline_softness = 0.45
 [sub_resource type="CanvasTexture" id="CanvasTexture_player"]
 diffuse_texture = ExtResource("3_sheet")
 normal_texture = ExtResource("4_sheet_n")
-texture_filter = 1
+texture_filter = 2
 
 [node name="PrototypePlayer" type="Node2D"]
 script = ExtResource("1_player")
@@ -29,7 +29,8 @@ texture = ExtResource("2_shadow")
 material = SubResource("ShaderMaterial_player_lit")
 texture = SubResource("CanvasTexture_player")
 centered = false
-offset = Vector2(-16, -40)
+scale = Vector2(0.333333, 0.333333)
+offset = Vector2(-48, -120)
 hframes = 8
 
 [node name="GroundAnchor" type="Marker2D" parent="."]
