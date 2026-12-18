@@ -1,7 +1,7 @@
 class_name PrototypePlayer
 extends Node2D
 ## Phase 1 player controller with 8-direction screen-space isometric movement,
-## hydrodynamic water wading physics, and ground-footprint obstacle collision.
+## dock-overridden water collision, solid trunk/base collision, and synced sprite pose.
 ##
 ## Logical position is stored in continuous isometric grid coordinates and projected
 ## to world coordinates via IsoCoordinates so ground contact remains exact.
@@ -18,7 +18,8 @@ const BASE_SPRITE_OFFSET_Y: float = -120.0
 @export var initial_grid_position: Vector2 = Vector2(0.5, 1.4)
 @export var restrict_to_island: bool = false
 @export var collide_with_objects: bool = true
-@export var collision_radius_grid: float = 0.22
+@export var collide_with_water: bool = true
+@export var collision_radius_grid: float = 0.16
 
 var grid_position: Vector2 = Vector2(0.5, 1.4)
 var facing_index: int = 0
@@ -28,13 +29,13 @@ var water_depth: float = 0.0
 var is_in_water: bool = false
 
 var _walk_phase: float = 0.0
-var _water_velocity: Vector2 = Vector2.ZERO
 var _current_speed: float = 0.0
 var _terrain_ref: TerrainRenderer
 
 @onready var _sprite: Sprite2D = $VisualSprite
 @onready var _shadow: Sprite2D = $GroundShadow
 @onready var _ground_anchor: Marker2D = $GroundAnchor
+@onready var _shadow_caster: ShadowCaster = get_node_or_null("ShadowCaster")
 
 
 func _ready() -> void:
@@ -53,25 +54,14 @@ func _process(delta: float) -> void:
 
 
 ## Applies screen-space directional input in logical isometric coordinates
-## with hydrodynamic water wading drag/buoyancy and solid ground-footprint collisions.
+## with wooden-dock override over solid pond water and trunk/base sliding collision.
 func apply_movement(screen_input: Vector2, running: bool, delta: float) -> void:
-	var terrain := _get_terrain()
-	water_depth = terrain.get_water_depth_at_grid(grid_position) if terrain != null else 0.0
-	is_in_water = water_depth > 0.0
-
 	if screen_input.length_squared() < 0.0001:
 		is_moving = false
 		is_running = false
 		_walk_phase = 0.0
-		# Damp out residual water momentum gently when stopping in water
-		if is_in_water and _water_velocity.length_squared() > 0.0001:
-			_water_velocity = _water_velocity.lerp(Vector2.ZERO, 1.0 - exp(-7.5 * delta))
-			_current_speed = _water_velocity.length()
-			_advance_position(grid_position + _water_velocity * delta)
-		else:
-			_water_velocity = Vector2.ZERO
-			_current_speed = 0.0
-		_update_sprite_water_pose()
+		_current_speed = 0.0
+		_update_sprite_pose()
 		return
 
 	is_moving = true
@@ -79,34 +69,20 @@ func apply_movement(screen_input: Vector2, running: bool, delta: float) -> void:
 
 	var grid_dir: Vector2 = IsoCoordinates.screen_input_to_grid_direction(screen_input, tile_size)
 	var base_speed: float = run_speed if running else walk_speed
-	var drag_factor: float = lerpf(1.0, 0.48, water_depth) if is_in_water else 1.0
-	var target_vel: Vector2 = grid_dir * (base_speed * drag_factor)
+	_current_speed = base_speed
 
-	var applied_vel: Vector2 = target_vel
-	if is_in_water:
-		# Hydrodynamic inertia when wading through water
-		_water_velocity = _water_velocity.lerp(target_vel, 1.0 - exp(-6.8 * delta))
-		applied_vel = _water_velocity
-	else:
-		_water_velocity = target_vel
-
-	_current_speed = applied_vel.length()
-	var next_grid: Vector2 = grid_position + applied_vel * delta
+	var next_grid: Vector2 = grid_position + grid_dir * base_speed * delta
 	_advance_position(next_grid)
-
-	# Refresh water depth at updated position
-	water_depth = terrain.get_water_depth_at_grid(grid_position) if terrain != null else 0.0
-	is_in_water = water_depth > 0.0
 
 	# Map screen input vector to one of 8 sprite frames: S, SW, W, NW, N, NE, E, SE
 	var angle: float = atan2(-screen_input.x, screen_input.y)
 	facing_index = posmod(roundi(angle / (TAU / 8.0)), 8)
 
-	var stride_rate: float = (15.0 if running else 10.0) * (0.72 if is_in_water else 1.0)
+	var stride_rate: float = 15.0 if running else 10.0
 	_walk_phase += delta * stride_rate
 	if _sprite != null:
 		_sprite.frame = facing_index
-	_update_sprite_water_pose()
+	_update_sprite_pose()
 
 
 func _advance_position(target_grid: Vector2) -> void:
@@ -114,28 +90,56 @@ func _advance_position(target_grid: Vector2) -> void:
 	if restrict_to_island:
 		resolved = IslandLayout.resolve_walkable_position(resolved, grid_position)
 		resolved = IslandLayout.resolve_bridge_rails(resolved, grid_position)
+	if collide_with_water:
+		resolved = _resolve_water_blocking(resolved, grid_position)
 	if collide_with_objects:
 		resolved = _resolve_object_collisions(resolved)
 		if restrict_to_island:
 			resolved = IslandLayout.resolve_walkable_position(resolved, grid_position)
 			resolved = IslandLayout.resolve_bridge_rails(resolved, grid_position)
+		if collide_with_water:
+			resolved = _resolve_water_blocking(resolved, grid_position)
 	set_grid_position(resolved)
+
+
+func _resolve_water_blocking(target: Vector2, previous: Vector2) -> Vector2:
+	var terrain := _get_terrain()
+	if terrain == null:
+		return target
+	if not terrain.is_water_blocked_at_grid(target):
+		return target
+	# Smooth axis sliding along shoreline/dock threshold
+	var slide_x := Vector2(target.x, previous.y)
+	if not terrain.is_water_blocked_at_grid(slide_x):
+		return slide_x
+	var slide_y := Vector2(previous.x, target.y)
+	if not terrain.is_water_blocked_at_grid(slide_y):
+		return slide_y
+	if not terrain.is_water_blocked_at_grid(previous):
+		return previous
+	return target
 
 
 func _resolve_object_collisions(candidate: Vector2) -> Vector2:
 	var tree := get_tree()
 	if tree == null:
 		return candidate
-	var colliders: Array[Node] = tree.get_nodes_in_group("world_colliders")
-	if colliders.is_empty():
+
+	var circles: Array[Dictionary] = []
+	for node in tree.get_nodes_in_group("world_colliders"):
+		if is_instance_valid(node) and node.has_method("get_collision_circle"):
+			circles.append(node.call("get_collision_circle") as Dictionary)
+	for bridge in tree.get_nodes_in_group("bridge_post_colliders"):
+		if is_instance_valid(bridge) and bridge.has_method("get_post_colliders"):
+			for post_circle in bridge.call("get_post_colliders"):
+				circles.append(post_circle as Dictionary)
+
+	if circles.is_empty():
 		return candidate
 
 	var pos := candidate
 	for _iter in range(3):
-		for node in colliders:
-			if not is_instance_valid(node) or not node.has_method("get_collision_circle"):
-				continue
-			var circle: Dictionary = node.call("get_collision_circle")
+		for circle in circles:
 			var center: Vector2 = circle.get("pos", Vector2.ZERO)
 			var obj_r: float = float(circle.get("radius", 0.0))
 			if obj_r <= 0.001:
@@ -154,20 +158,15 @@ func _resolve_object_collisions(candidate: Vector2) -> Vector2:
 	return pos
 
 
-func _update_sprite_water_pose() -> void:
+func _update_sprite_pose() -> void:
 	if _sprite == null:
 		return
-	if is_in_water:
-		var t: float = Time.get_ticks_msec() * 0.001
-		var bob: float = sin(t * 4.5 + _walk_phase * 0.4) * 2.2 * water_depth
-		var sink: float = 7.0 * water_depth
-		_sprite.offset.y = BASE_SPRITE_OFFSET_Y + sink + bob
-		_sprite.modulate = Color(0.86, 0.96, 1.04, 1.0)
-	else:
-		var deck_lift: float = -5.0 if IslandLayout.is_on_bridge(grid_position) else 0.0
-		var bounce: float = (-3.0 if (is_moving and sin(_walk_phase) > 0.25) else 0.0)
-		_sprite.offset.y = BASE_SPRITE_OFFSET_Y + bounce + deck_lift
-		_sprite.modulate = Color.WHITE
+	var deck_lift: float = -5.0 if IslandLayout.is_on_bridge(grid_position) else 0.0
+	var bounce: float = (-3.0 if (is_moving and sin(_walk_phase) > 0.25) else 0.0)
+	_sprite.offset.y = BASE_SPRITE_OFFSET_Y + bounce + deck_lift
+	_sprite.modulate = Color.WHITE
+	if _shadow_caster != null:
+		_shadow_caster.sync_now()
 
 
 func _get_terrain() -> TerrainRenderer:
@@ -190,9 +189,11 @@ func set_grid_position(new_grid_pos: Vector2) -> void:
 	if terrain != null:
 		water_depth = terrain.get_water_depth_at_grid(grid_position)
 		is_in_water = water_depth > 0.0
+	if _shadow_caster != null:
+		_shadow_caster.sync_now()
 
 
-## Returns normalized speed [0..1] for animated water wake strength.
+## Returns normalized speed [0..1].
 func get_speed_normalized() -> float:
 	return clampf(_current_speed / maxf(run_speed, 0.01), 0.0, 1.0)
 
@@ -207,7 +208,7 @@ func get_facing_name() -> String:
 	return DIRECTION_NAMES[facing_index]
 
 
-## Returns the ground-contact anchor used by DepthSorter.
+## Returns the ground-contact anchor used by DepthSorter and ShadowCaster.
 func get_sort_anchor() -> Vector2:
 	if _ground_anchor != null:
 		return _ground_anchor.global_position

@@ -1,7 +1,8 @@
 class_name PrototypeWorld
 extends Node2D
-## Coordinates the Phase 1 organic isometric island, terrain, directional lighting,
-## ground-plane shadows, depth-sorted player, landmarks, and vegetation/rock placements.
+## Coordinates the Phase 1 organic isometric island, terrain autotiles,
+## 2.5D directional sun & point lighting, dynamic ShadowCasters, depth-sorted entities,
+## walkable pond bridge, and grass-only vegetation placement.
 
 const TREE_SCENE: PackedScene = preload("res://scenes/objects/tree.tscn")
 const ROCK_SCENE: PackedScene = preload("res://scenes/objects/rock.tscn")
@@ -17,6 +18,7 @@ const CAMPFIRE_SCENE: PackedScene = preload("res://scenes/objects/campfire.tscn"
 @onready var _depth_sorter: DepthSorter = $SortableEntities
 @onready var _player: PrototypePlayer = $SortableEntities/PrototypePlayer
 @onready var _sort_diagnostics: SortDiagnostics = $ForegroundLayer/SortDiagnostics
+@onready var _lighting: WorldLighting = $WorldLighting
 
 var _last_player_tile: Vector2i = Vector2i(99999, 99999)
 
@@ -27,8 +29,9 @@ func _ready() -> void:
 	if config == null:
 		config = WorldConfig.new()
 
-	_populate_environment_objects()
+	# Generate terrain first so grass-only tree placement queries are exact
 	_setup_terrain_and_grid()
+	_populate_environment_objects()
 	_setup_player()
 	_depth_sorter.sort_now()
 
@@ -45,12 +48,7 @@ func _process(_delta: float) -> void:
 
 
 func _setup_terrain_and_grid() -> void:
-	var occupied: Array[Vector2] = []
-	for child in _depth_sorter.get_children():
-		if child is PrototypeObject:
-			occupied.append((child as PrototypeObject).grid_position)
-		elif child is LandmarkLight:
-			occupied.append((child as LandmarkLight).grid_position)
+	var occupied: Array[Vector2] = [Vector2(0.5, -0.5), Vector2(2.5, 3.5), Vector2(5.5, 1.5)]
 	_terrain_renderer.generate_terrain(IslandLayout.SCAN_MIN, IslandLayout.SCAN_MAX, config.tile_size, occupied)
 	if _water_surface != null:
 		_water_surface.configure_water_tiles(_terrain_renderer.get_water_tiles(), _terrain_renderer.get_water_tile_set(), config.tile_size)
@@ -67,23 +65,23 @@ func _setup_player() -> void:
 	_player.bounds_min = Vector2(IslandLayout.SCAN_MIN) + Vector2(0.35, 0.35)
 	_player.bounds_max = Vector2(IslandLayout.SCAN_MAX) + Vector2(0.65, 0.65)
 	_player.restrict_to_island = true
-	_player.set_grid_position(Vector2(0.5, 1.4))
+	_player.set_grid_position(Vector2(0.5, 1.5))
 	_last_player_tile = _player.get_current_tile()
 	_debug_grid.set_highlighted_tile(_last_player_tile)
 
 
 func _populate_environment_objects() -> void:
-	# Central focal landmark: glowing Cyan Crystal Shrine centered cleanly on the central plaza tile
+	# Central focal landmark: warm illustrated Stone & Amber Lantern Shrine on the central stone plaza
 	var shrine := SHRINE_SCENE.instantiate() as LandmarkLight
-	shrine.collision_radius_grid = 0.40
+	shrine.collision_radius_grid = 0.28
 	shrine.light_local_pos = Vector2(0.0, -34.0)
 	_depth_sorter.add_child(shrine)
 	shrine.configure(Vector2(0.5, -0.5))
 
-	# Illustrated campfires (tripod cauldron at main south trail camp, stonepit by eastern ridge)
+	# Illustrated campfires along main trail & eastern stone terrace
 	var campfire_cauldron := CAMPFIRE_SCENE.instantiate() as LandmarkLight
 	campfire_cauldron.light_phase = 0.6
-	campfire_cauldron.collision_radius_grid = 0.30
+	campfire_cauldron.collision_radius_grid = 0.22
 	campfire_cauldron.light_local_pos = Vector2(0.0, -16.0)
 	_depth_sorter.add_child(campfire_cauldron)
 	campfire_cauldron.configure(Vector2(2.5, 3.5))
@@ -93,28 +91,28 @@ func _populate_environment_objects() -> void:
 	campfire_stone.normal_path = "res://assets/environment/campfire_stonepit_n.png"
 	campfire_stone.sprite_offset = Vector2(-32.9, -42.0)
 	campfire_stone.light_phase = 2.1
-	campfire_stone.collision_radius_grid = 0.32
+	campfire_stone.collision_radius_grid = 0.24
 	campfire_stone.light_local_pos = Vector2(-6.0, -16.0)
 	_depth_sorter.add_child(campfire_stone)
-	campfire_stone.configure(Vector2(5.5, 1.5))
+	campfire_stone.configure(Vector2(6.5, 2.5))
 
-	# Illustrated lanterns along trails and central plaza
+	# Illustrated warm amber lanterns along trails and central plaza
 	var lantern_configs: Array[Dictionary] = [
 		{
-			"pos": Vector2(-1.5, -1.5),
+			"pos": Vector2(-1.5, -2.5),
 			"diff": "res://assets/environment/lantern_stone.png",
 			"norm": "res://assets/environment/lantern_stone_n.png",
 			"offset": Vector2(-11.8, -60.3),
 			"light_pos": Vector2(0.0, -40.0),
-			"radius": 0.22,
+			"radius": 0.16,
 		},
 		{
-			"pos": Vector2(4.5, -0.5),
+			"pos": Vector2(4.5, -1.5),
 			"diff": "res://assets/environment/lantern_branch.png",
 			"norm": "res://assets/environment/lantern_branch_n.png",
 			"offset": Vector2(-10.9, -56.3),
 			"light_pos": Vector2(18.0, -28.0),
-			"radius": 0.18,
+			"radius": 0.14,
 		},
 		{
 			"pos": Vector2(0.5, 2.5),
@@ -122,7 +120,7 @@ func _populate_environment_objects() -> void:
 			"norm": "res://assets/environment/lantern_post_n.png",
 			"offset": Vector2(-5.4, -56.3),
 			"light_pos": Vector2(14.0, -29.0),
-			"radius": 0.18,
+			"radius": 0.14,
 		},
 	]
 	for idx in range(lantern_configs.size()):
@@ -137,33 +135,36 @@ func _populate_environment_objects() -> void:
 		_depth_sorter.add_child(lantern)
 		lantern.configure(lc["pos"] as Vector2)
 
-	# Cohesive tile-aligned illustrated pines and stumps (old mismatched trees removed)
+	# Tile-aligned cohesive pines and stumps strictly restricted to GRASS tiles
 	var tree_specs: Array[Dictionary] = [
-		{"pos": Vector2(-4.5, -1.5), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_autumn", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
-		{"pos": Vector2(2.5, -1.5), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "pine_olive", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
-		{"pos": Vector2(-0.5, 3.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "pine_sapling", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
+		{"pos": Vector2(-5.5, -0.5), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_autumn", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
+		{"pos": Vector2(2.5, -2.5), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "pine_olive", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
+		{"pos": Vector2(-2.5, 7.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "pine_sapling", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
 		{"pos": Vector2(4.5, 3.5), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "pine_olive", "scale": 1.02, "flip": true, "tint": Color(0.99, 1.0, 0.98)},
-		{"pos": Vector2(-2.5, 1.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "pine_sapling", "scale": 0.96, "flip": true, "tint": Color(1.0, 1.0, 0.98)},
-		{"pos": Vector2(0.5, -3.5), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "pine_olive", "scale": 0.98, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
+		{"pos": Vector2(-3.5, 1.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "pine_sapling", "scale": 0.96, "flip": true, "tint": Color(1.0, 1.0, 0.98)},
+		{"pos": Vector2(-0.5, -4.5), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "pine_olive", "scale": 0.98, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
 		{"pos": Vector2(-2.5, -5.5), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_autumn", "scale": 1.02, "flip": false, "tint": Color(1.0, 1.0, 0.98)},
 		{"pos": Vector2(1.5, -6.5), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_autumn", "scale": 1.04, "flip": true, "tint": Color(0.99, 1.0, 0.98)},
 		{"pos": Vector2(3.5, -4.5), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "pine_olive", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
-		{"pos": Vector2(6.5, -2.5), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_autumn", "scale": 1.02, "flip": false, "tint": Color(1.0, 1.0, 0.98)},
+		{"pos": Vector2(5.5, -2.5), "size": PrototypeObject.SizeVariant.LARGE, "veg": "pine_autumn", "scale": 1.02, "flip": false, "tint": Color(1.0, 1.0, 0.98)},
 		{"pos": Vector2(-5.5, 2.5), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "pine_olive", "scale": 0.98, "flip": false, "tint": Color(1.0, 1.0, 0.98)},
-		{"pos": Vector2(7.5, 2.5), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "pine_olive", "scale": 1.04, "flip": true, "tint": Color(1.0, 1.0, 0.99)},
-		{"pos": Vector2(2.5, 6.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "pine_sapling", "scale": 1.02, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
-		{"pos": Vector2(0.5, 4.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "hollow_stump", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
-		{"pos": Vector2(-3.5, -2.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "pine_sapling", "scale": 0.94, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
+		{"pos": Vector2(6.5, 3.5), "size": PrototypeObject.SizeVariant.MEDIUM, "veg": "pine_olive", "scale": 1.04, "flip": true, "tint": Color(1.0, 1.0, 0.99)},
+		{"pos": Vector2(0.5, 6.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "pine_sapling", "scale": 1.02, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
+		{"pos": Vector2(-0.5, 3.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "hollow_stump", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
+		{"pos": Vector2(-4.5, 0.5), "size": PrototypeObject.SizeVariant.SMALL, "veg": "pine_sapling", "scale": 0.94, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
 	]
 
 	for i in range(tree_specs.size()):
 		var spec: Dictionary = tree_specs[i]
+		var tree_pos: Vector2 = spec["pos"] as Vector2
+		if not _terrain_renderer.is_grass_tile_at(tree_pos):
+			continue
 		var tree := TREE_SCENE.instantiate() as PrototypeObject
 		_depth_sorter.add_child(tree)
 		tree.configure(
 			PrototypeObject.Category.TREE,
 			spec["size"] as PrototypeObject.SizeVariant,
-			spec["pos"] as Vector2,
+			tree_pos,
 			float(spec["scale"]),
 			bool(spec["flip"]),
 			spec["tint"] as Color,
@@ -172,12 +173,12 @@ func _populate_environment_objects() -> void:
 		)
 
 	var rock_specs: Array[Dictionary] = [
-		{"pos": Vector2(-1.5, 1.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
+		{"pos": Vector2(-2.5, 1.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 1.0)},
 		{"pos": Vector2(1.5, -2.5), "size": PrototypeObject.SizeVariant.LARGE, "scale": 0.98, "flip": false, "tint": Color(0.99, 0.99, 1.0)},
-		{"pos": Vector2(-5.5, -4.5), "size": PrototypeObject.SizeVariant.LARGE, "scale": 1.02, "flip": true, "tint": Color(0.98, 0.99, 1.0)},
-		{"pos": Vector2(7.5, 0.5), "size": PrototypeObject.SizeVariant.LARGE, "scale": 0.98, "flip": false, "tint": Color(0.99, 0.99, 1.0)},
-		{"pos": Vector2(-3.5, 2.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 0.96, "flip": true, "tint": Color(1.0, 0.99, 0.98)},
-		{"pos": Vector2(5.5, 4.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.02, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
+		{"pos": Vector2(-4.5, -4.5), "size": PrototypeObject.SizeVariant.LARGE, "scale": 1.02, "flip": true, "tint": Color(0.98, 0.99, 1.0)},
+		{"pos": Vector2(7.5, -0.5), "size": PrototypeObject.SizeVariant.LARGE, "scale": 0.98, "flip": false, "tint": Color(0.99, 0.99, 1.0)},
+		{"pos": Vector2(-4.5, 2.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 0.96, "flip": true, "tint": Color(1.0, 0.99, 0.98)},
+		{"pos": Vector2(4.5, 4.5), "size": PrototypeObject.SizeVariant.SMALL, "scale": 1.02, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
 	]
 
 	for spec in rock_specs:
@@ -193,13 +194,12 @@ func _populate_environment_objects() -> void:
 			0.0
 		)
 
-	# Tile-aligned outpost props: woodland bear, mossy ruin, supply crate, trail sign & meadow fence
 	var prop_specs: Array[Dictionary] = [
 		{"pos": Vector2(3.5, -2.5), "size": PrototypeObject.SizeVariant.MEDIUM, "prop": "bare_bear", "scale": 1.00, "flip": true, "tint": Color(1.0, 0.99, 0.97)},
-		{"pos": Vector2(7.5, -0.5), "size": PrototypeObject.SizeVariant.LARGE, "prop": "ancient_ruin", "scale": 1.00, "flip": false, "tint": Color(0.96, 0.95, 0.92)},
+		{"pos": Vector2(7.5, 1.5), "size": PrototypeObject.SizeVariant.LARGE, "prop": "ancient_ruin", "scale": 1.00, "flip": false, "tint": Color(0.96, 0.95, 0.92)},
 		{"pos": Vector2(3.5, 3.5), "size": PrototypeObject.SizeVariant.SMALL, "prop": "wooden_crate", "scale": 1.00, "flip": false, "tint": Color(1.0, 0.99, 0.97)},
 		{"pos": Vector2(-1.5, 0.5), "size": PrototypeObject.SizeVariant.SMALL, "prop": "wooden_sign", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
-		{"pos": Vector2(-4.5, -2.5), "size": PrototypeObject.SizeVariant.MEDIUM, "prop": "wooden_fence", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
+		{"pos": Vector2(-5.5, -2.5), "size": PrototypeObject.SizeVariant.MEDIUM, "prop": "wooden_fence", "scale": 1.00, "flip": false, "tint": Color(1.0, 1.0, 0.99)},
 	]
 	for pspec in prop_specs:
 		var prop_obj := ROCK_SCENE.instantiate() as PrototypeObject
@@ -222,6 +222,16 @@ func get_player() -> PrototypePlayer:
 
 func get_depth_sorter() -> DepthSorter:
 	return _depth_sorter
+
+
+func get_lighting() -> WorldLighting:
+	return _lighting
+
+
+func cycle_sun_preset() -> WorldLighting.SunPreset:
+	if _lighting != null:
+		return _lighting.cycle_sun_preset()
+	return WorldLighting.SunPreset.MORNING
 
 
 func toggle_grid() -> bool:

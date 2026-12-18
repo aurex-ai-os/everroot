@@ -1,8 +1,6 @@
 shader_type canvas_item;
 
-// Perceptual Oklab cube-terrain shader inspired by tommyettinger/isonomicon (ShaderUtils).
-// Smooth anti-aliased sampling paired with Oklab shadow/sunlight balance and normal maps.
-
+// Perceptual Oklab cube-terrain shader with tangent-space Lambertian normal lighting.
 uniform float chroma_boost : hint_range(0.8, 1.35) = 1.03;
 uniform float highlight_compression : hint_range(0.0, 0.25) = 0.03;
 uniform float crevice_coolness : hint_range(0.0, 0.12) = 0.015;
@@ -48,9 +46,9 @@ vec3 oklab_to_srgb(vec3 lab) {
 
 void fragment() {
 	vec4 tex = texture(TEXTURE, UV) * v_modulate;
-
 	if (tex.a < 0.01) {
 		COLOR = vec4(0.0);
+		NORMAL_MAP = vec3(0.5, 0.5, 1.0);
 	} else {
 		vec3 lab = srgb_to_oklab(clamp(tex.rgb, 0.0, 1.0));
 		float mid_l = lab.x;
@@ -65,9 +63,17 @@ void fragment() {
 		if (lum < 0.11) {
 			graded = mix(graded, crevice_warm_ink, 0.35);
 		}
-
 		COLOR = vec4(graded, tex.a);
-		NORMAL_MAP = texture(NORMAL_TEXTURE, UV).rgb;
+
+		vec4 raw_n = texture(NORMAL_TEXTURE, UV);
+		NORMAL_MAP = raw_n.a > 0.05 ? raw_n.rgb : vec3(0.5, 0.5, 1.0);
 		NORMAL_MAP_DEPTH = 1.0;
 	}
+}
+
+void light() {
+	vec3 n = normalize(NORMAL);
+	float ndotl = max(dot(n, LIGHT_DIRECTION), 0.0);
+	float lambert = clamp(ndotl * 0.85 + 0.15, 0.0, 1.0);
+	LIGHT = vec4(LIGHT_COLOR.rgb * COLOR.rgb * lambert, LIGHT_COLOR.a);
 }

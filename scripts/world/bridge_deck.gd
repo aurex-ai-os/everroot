@@ -15,6 +15,7 @@ var _draw_size: Vector2 = Vector2(90.0, 52.0)
 
 
 func _ready() -> void:
+	add_to_group("bridge_post_colliders")
 	_load_bridge_texture()
 	_recompute_layout()
 
@@ -37,6 +38,13 @@ func _recompute_layout() -> void:
 	var world_center: Vector2 = IsoCoordinates.grid_to_screen(IslandLayout.BRIDGE_CENTER)
 	_draw_pos = world_center - Vector2(_draw_size.x * 0.5, _draw_size.y * 0.56)
 	queue_redraw()
+
+
+func get_post_colliders() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for post_pos in IslandLayout.BRIDGE_POST_COLLIDERS:
+		out.append({"pos": post_pos, "radius": IslandLayout.BRIDGE_POST_RADIUS})
+	return out
 
 
 func _draw() -> void:

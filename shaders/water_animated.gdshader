@@ -84,7 +84,8 @@ void fragment() {
 	float wave_dy = (n2 - 0.5) * 0.20 + sin(v_world_pos.y * 0.24 - t * 1.9) * 0.08 + ripple_norm_dy;
 	vec3 nrm = normalize(vec3(wave_dx, wave_dy, 1.0));
 
-	COLOR = vec4(base_col, 0.48);
+	float wave_alpha = clamp(0.18 + caustic * 0.14 + glint * 0.18, 0.0, 0.42);
+	COLOR = vec4(base_col, wave_alpha);
 	NORMAL_MAP = nrm * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = 1.0;
+	NORMAL_MAP_DEPTH = 0.85;
 }

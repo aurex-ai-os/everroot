@@ -1,9 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/objects/landmark_light.gd" id="1_lm"]
 [ext_resource type="Texture2D" path="res://assets/environment/campfire_cauldron.png" id="2_diff"]
 [ext_resource type="Texture2D" path="res://assets/environment/campfire_cauldron_n.png" id="3_norm"]
 [ext_resource type="Shader" path="res://shaders/fire_flicker.gdshader" id="4_fire"]
+[ext_resource type="PackedScene" path="res://scenes/environment/shadow_caster.tscn" id="5_shadow"]
 
 [sub_resource type="CanvasTexture" id="CanvasTexture_campfire"]
 diffuse_texture = ExtResource("2_diff")
@@ -50,6 +51,7 @@ scale = Vector2(0.333333, 0.333333)
 offset = Vector2(-65.1, -162.9)
 
 [node name="EmissiveHalo" type="Sprite2D" parent="."]
+light_mask = 4
 modulate = Color(1, 0.58, 0.22, 0.24)
 material = SubResource("CanvasItemMaterial_halo")
 position = Vector2(0, -14)
@@ -60,8 +62,12 @@ texture = SubResource("GradientTexture2D_fire")
 position = Vector2(0, -14)
 color = Color(1, 0.64, 0.26, 1)
 energy = 1.25
+range_item_cull_mask = 1
 texture = SubResource("GradientTexture2D_fire")
 texture_scale = 2.8
 height = 0.24
 
 [node name="GroundAnchor" type="Marker2D" parent="."]
+
+[node name="ShadowCaster" parent="." instance=ExtResource("5_shadow")]
+shadow_opacity_scale = 0.85

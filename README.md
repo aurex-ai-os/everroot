@@ -8,9 +8,9 @@ Everroot combines smooth hand-painted `3x` HD diorama artwork with `canvas_items
 
 ## Preview
 
-| 1.00x Gameplay View (Aligned Pines, Tripod Campfire & Lanterns) | Walkable Wooden Bridge & Cove Ripples | Full Island Overview |
+| Morning Light (`-132°/48°`) & Auto-Tiled Path | Walkable Bridge Deck & Seamless Pond | Sunset Sun Rotation (`-28°/22°`) & Shadows |
 | :---: | :---: | :---: |
-| ![Gameplay Preview](documentation/screenshots/preview_1x.png) | ![Walkable Bridge & Pond](documentation/screenshots/preview_bridge.png) | ![Island Overview](documentation/screenshots/preview_overview.png) |
+| ![Gameplay Preview](documentation/screenshots/preview_1x.png) | ![Walkable Bridge & Pond](documentation/screenshots/preview_bridge.png) | ![Sunset Dynamic Shadows](documentation/screenshots/preview_sunset_shadows.png) |
 
 ---
 
@@ -21,9 +21,12 @@ Everroot combines smooth hand-painted `3x` HD diorama artwork with `canvas_items
   - Full support for positive, negative, zero, and fractional coordinates with floating-point round-trip accuracy.
 - **Cohesive Hand-Painted 2.5D Terrain & Organic Island (`IslandLayout`, `TerrainRenderer`)**
   - Organic carved floating island silhouette with stepped coves, a serene SW spring cove pond (`water_river`, `sand_shore`), eastern mineral rocky crags (`stone_rocky`), headlands, winding trails, and central stone shrine plaza.
-  - Warm illustrated `64x32`-ratio isometric cube/slab tiles (`192x136` smooth HD): grass (plain, tufts, wildflowers, mushrooms), dirt paths & grass-border corners, weathered cobblestone, sandy cove shore, and seafoam water tiles.
+  - Neighbor-aware 4-bit auto-tiled `dirt_mask_00..15` continuous wide dirt paths (flush transitions at cobblestone plazas, grass-border rim only against grass), seamless `water_mask_00..15` pond surface & land shorelines, cobblestone plazas, and grass variations (`grass_medium`, `tufts`, `flowers`, `mushrooms`).
 - **Illustrated Trees, Wildlife & Interactive Outpost Props**
-  - Hand-drawn `pine_autumn`, `pine_olive`, `pine_sapling`, detailed `hollow_stump`, `rock_small` / `rock_large`, `wooden_sign`, `wooden_fence`, tripod `campfire_cauldron`, `campfire_stonepit`, `lantern_stone`, `lantern_branch`, `lantern_post`, Cyan Crystal Shrine, woodland bear, mossy ruin, and walkable bank-to-bank `BridgeDeck` (`wooden_bridge.png`) with side-rail physics.
+  - Grass-only `pine_autumn`, `pine_olive`, `pine_sapling`, `hollow_stump`, `rock_small` / `rock_large`, `wooden_sign`, `wooden_fence`, tripod `campfire_cauldron`, `campfire_stonepit`, `lantern_stone`, `lantern_branch`, `lantern_post`, matching warm **Stone & Amber Lantern Shrine** (`stone_shrine.png`), woodland bear, mossy ruin, and walkable bank-to-bank `BridgeDeck` (`wooden_bridge.png`) overriding pond collision with corner-post collision only.
+- **2.5D Lambertian Normal Lighting, Sun Controller & Dynamic Sprite-Copy `ShadowCaster`**
+  - `WorldLighting` (`scripts/environment/lighting.gd`) + `DayNightController` (`scripts/environment/day_night.gd`) driving directional Lambertian diffuse lighting (`2*C - 1`, `max(dot(N, L), 0)`), cool blue-teal ambient shadow tint, warm `PointLight2D` attenuation, light-culling masks, and **`F4`** live sun preset/orbit toggling (`Morning -> Noon -> Sunset -> Orbiting`).
+  - Reusable `ShadowCaster` (`scripts/environment/shadow_caster.gd`) cloning active frames/textures onto `GroundLayer/DynamicShadows` pivoted cleanly at foot anchors and skewed dynamically by the global sun vector.
 - **Isonomicon Oklab Shader Pipeline & Curated Assets ([tommyettinger/isonomicon](https://github.com/tommyettinger/isonomicon), Apache-2.0)**
   - `shaders/terrain_cube_oklab.gdshader`: Perceptual Oklab cube-face tonal shaping + cool crevice shading and crisp `Nearest` snapping for all `64x64` isometric blocks.
   - `shaders/isonomicon_oklab.gdshader`: Godot 4 port of `ShaderUtils.stuffSelectFragment` decoding palette-indexed LAB animation sheets (`fire_lab_sheet.png`) live against `ColorGuardMasterPalette.png` on the animated **Campfire** hearth (`scenes/objects/campfire.tscn`).
@@ -58,6 +61,7 @@ Everroot combines smooth hand-painted `3x` HD diorama artwork with `canvas_items
 | `F1` | Toggle Debug Overlay |
 | `F2` | Toggle Isometric Diamond Grid |
 | `F3` | Toggle Ground-Anchor Sorting Diagnostics |
+| `F4` | Cycle Sun Angle / Orbit (`Morning` / `Noon` / `Sunset` / `Auto-Orbit`) |
 
 ---
 

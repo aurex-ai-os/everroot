@@ -33,6 +33,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_world.toggle_grid()
 	elif event.is_action_pressed("toggle_sort_debug") and _world != null:
 		_world.toggle_sort_diagnostics()
+	elif event.is_action_pressed("toggle_sun_debug") and _world != null:
+		_world.cycle_sun_preset()
 
 
 func _process(_delta: float) -> void:
@@ -46,6 +48,7 @@ func _process(_delta: float) -> void:
 
 	var sort_info: Dictionary = sorter.get_sort_info(player)
 	var sort_anchor: Vector2 = sort_info.get("anchor", player.global_position)
+	var lighting: WorldLighting = _world.get_lighting()
 
 	_debug_overlay.update_telemetry({
 		"world_pos": player.global_position,
@@ -59,4 +62,7 @@ func _process(_delta: float) -> void:
 		"grid_visible": _world.is_grid_visible(),
 		"sort_debug_visible": _world.is_sort_diagnostics_visible(),
 		"facing": player.get_facing_name(),
+		"sun_mode": lighting.get_preset_label() if lighting != null else "Static",
+		"sun_az": lighting.sun_azimuth_deg if lighting != null else -132.0,
+		"sun_el": lighting.sun_elevation_deg if lighting != null else 48.0,
 	})

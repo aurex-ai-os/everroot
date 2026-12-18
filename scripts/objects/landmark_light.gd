@@ -31,6 +31,7 @@ const HD_ASSET_SCALE: float = 3.0
 
 
 func _ready() -> void:
+	add_to_group("point_light_sources")
 	if sync_to_grid_on_ready:
 		position = IsoCoordinates.grid_to_world(grid_position)
 	_apply_visual()
@@ -88,6 +89,8 @@ func _sync_physics_collider() -> void:
 	var circle := _footprint_shape.shape as CircleShape2D
 	if circle != null:
 		circle.radius = maxf(2.0, collision_radius_grid * 32.0)
+	_footprint_body.collision_layer = 0
+	_footprint_body.collision_mask = 0
 
 
 func _apply_visual() -> void:
@@ -108,3 +111,6 @@ func _apply_visual() -> void:
 	if _halo != null and light_local_pos != Vector2.ZERO:
 		_halo.position = light_local_pos
 	_sync_physics_collider()
+	var sc := get_node_or_null("ShadowCaster") as ShadowCaster
+	if sc != null:
+		sc.sync_now()

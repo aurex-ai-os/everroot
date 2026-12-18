@@ -28,6 +28,9 @@ func update_telemetry(data: Dictionary) -> void:
 	var grid_visible: bool = data.get("grid_visible", false)
 	var sort_debug_visible: bool = data.get("sort_debug_visible", false)
 	var facing: String = data.get("facing", "S")
+	var sun_mode: String = data.get("sun_mode", "Morning")
+	var sun_az: float = data.get("sun_az", -132.0)
+	var sun_el: float = data.get("sun_el", 48.0)
 
 	_telemetry_label.text = (
 		"EVERROOT | PHASE 1 DEBUG\n"
@@ -36,9 +39,12 @@ func update_telemetry(data: Dictionary) -> void:
 		+ "Grid Pos:  (%.2f, %.2f) [Tile %d, %d]\n" % [grid_pos.x, grid_pos.y, tile_pos.x, tile_pos.y]
 		+ "Camera Zoom: %.2fx\n" % camera_zoom
 		+ "Sort Pos: Y=%.1f (Rank %d/%d)\n" % [sort_y, sort_rank + 1, sort_total]
-		+ "Grid [F2]: %s | Sort Diag [F3]: %s" % [
+		+ "Grid [F2]: %s | Sort [F3]: %s | Sun [F4]: %s (%d°/%d°)" % [
 			"ON" if grid_visible else "OFF",
 			"ON" if sort_debug_visible else "OFF",
+			sun_mode,
+			roundi(sun_az),
+			roundi(sun_el),
 		]
 	)
 

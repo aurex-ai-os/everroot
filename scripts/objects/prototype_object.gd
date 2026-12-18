@@ -149,24 +149,24 @@ const VEGETATION_SPECS: Dictionary = {
 const HD_ASSET_SCALE: float = 3.0
 
 const TREE_COLLISION_RADII: Dictionary = {
-	"pine_tall": 0.28,
-	"pine_autumn": 0.28,
-	"pine_olive": 0.24,
-	"pine_sapling": 0.18,
-	"oak_medium": 0.22,
-	"sapling": 0.16,
-	"oak_wide": 0.30,
-	"ancient_moss_tree": 0.30,
-	"birch_tree": 0.20,
-	"spruce_dark": 0.24,
-	"autumn_oak": 0.22,
-	"gnarled_mushroom_tree": 0.28,
-	"hollow_stump": 0.30,
-	"blossom_tree": 0.22,
-	"berry_bush": 0.22,
-	"fern_clump": 0.16,
-	"mossy_log": 0.32,
-	"leaf_bush": 0.22,
+	"pine_tall": 0.18,
+	"pine_autumn": 0.19,
+	"pine_olive": 0.17,
+	"pine_sapling": 0.13,
+	"oak_medium": 0.18,
+	"sapling": 0.12,
+	"oak_wide": 0.22,
+	"ancient_moss_tree": 0.22,
+	"birch_tree": 0.16,
+	"spruce_dark": 0.18,
+	"autumn_oak": 0.18,
+	"gnarled_mushroom_tree": 0.20,
+	"hollow_stump": 0.24,
+	"blossom_tree": 0.18,
+	"berry_bush": 0.18,
+	"fern_clump": 0.12,
+	"mossy_log": 0.22,
+	"leaf_bush": 0.18,
 }
 
 const PROP_SPECS: Dictionary = {
@@ -175,35 +175,35 @@ const PROP_SPECS: Dictionary = {
 		"offset": Vector2(-15.0, -26.0),
 		"shadow_scale": Vector2(0.86, 0.68),
 		"shadow_pos": Vector2(5.0, 2.5),
-		"radius": 0.28,
+		"radius": 0.20,
 	},
 	"ancient_ruin": {
 		"path": "res://assets/environment/ancient_ruin.png",
 		"offset": Vector2(-26.0, -43.0),
 		"shadow_scale": Vector2(1.42, 1.08),
 		"shadow_pos": Vector2(8.0, 4.0),
-		"radius": 0.48,
+		"radius": 0.34,
 	},
 	"wooden_crate": {
 		"path": "res://assets/environment/wooden_crate.png",
 		"offset": Vector2(-10.0, -14.0),
 		"shadow_scale": Vector2(0.56, 0.44),
 		"shadow_pos": Vector2(3.5, 2.0),
-		"radius": 0.20,
+		"radius": 0.14,
 	},
 	"wooden_sign": {
 		"path": "res://assets/environment/wooden_sign.png",
 		"offset": Vector2(-14.0, -34.0),
 		"shadow_scale": Vector2(0.45, 0.36),
 		"shadow_pos": Vector2(3.5, 2.0),
-		"radius": 0.18,
+		"radius": 0.10,
 	},
 	"wooden_fence": {
 		"path": "res://assets/environment/wooden_fence.png",
 		"offset": Vector2(-36.0, -44.0),
 		"shadow_scale": Vector2(1.10, 0.56),
 		"shadow_pos": Vector2(4.0, 2.5),
-		"radius": 0.32,
+		"radius": 0.22,
 	},
 	"wooden_bridge": {
 		"path": "res://assets/environment/wooden_bridge.png",
@@ -343,6 +343,9 @@ func _apply_visual_variant() -> void:
 		_shadow.visible = false
 
 	_sync_physics_collider()
+	var sc := get_node_or_null("ShadowCaster") as ShadowCaster
+	if sc != null:
+		sc.sync_now()
 
 
 ## Returns ground-plane directional shadow scale and down-right offset for GroundShadows.
@@ -401,6 +404,9 @@ func _sync_physics_collider() -> void:
 	if circle != null:
 		circle.radius = maxf(2.0, collision_radius_grid * 32.0)
 	_footprint_shape.disabled = collision_radius_grid <= 0.001
+	# Clear default physical body layers so only explicit world_colliders check blocks player cleanly
+	_footprint_body.collision_layer = 0
+	_footprint_body.collision_mask = 0
 
 
 func _build_canvas_texture(diff_path: String, norm_path: String) -> CanvasTexture:

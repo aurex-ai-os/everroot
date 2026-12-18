@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.7.0] - 2026-12-18
+
+### Added
+- **2.5D Directional Sun & Dynamic Sprite-Copy Shadows**:
+  - Added `scripts/environment/lighting.gd` (`WorldLighting`) and `scripts/environment/day_night.gd` (`DayNightController`) with `@export` sun azimuth & elevation angles, preset modes (`Morning`, `Noon`, `Sunset`, `Auto-Orbit`), light-culling masks (`Layer 1` world lit, `Layer 2` ground shadows, `Layer 4` unshaded emissives), cool blue-teal `WorldAmbientModulate`, and **`F4`** debug hotkey + readout in `DebugOverlay`.
+  - Added reusable `ShadowCaster` component (`scripts/environment/shadow_caster.gd`, `scenes/environment/shadow_caster.tscn`, `shaders/shadow_silhouette.gdshader`) attached to the explorer, every pine/stump, rock, signpost, fence, crate, bear, ruin, campfire, lantern, and central shrine—cloning active `Sprite2D` frames into cool silhouette shadows pivoted at `GroundAnchor`, skewed/flattened dynamically by global sun direction $\vec{L}$ onto `GroundLayer/DynamicShadows` (below `SortableEntities`), and attenuated near local `PointLight2D` sources.
+  - Replaced the neon blue crystal shrine with the warm-outlined illustrated **Stone & Amber Lantern Shrine** (`assets/environment/stone_shrine.png` + `*_n.png`, `scenes/objects/shrine.tscn`).
+  - Added full 4-bit auto-tiled `dirt_mask_00..15` and seamless `water_mask_00..15` tile sets with `*_n.png` normal maps (`scripts/world/terrain_renderer.gd`).
+
+### Fixed
+- **Dirt Path Auto-Tiling**: Replaced scattered single-tile dirt transitions with neighbor-aware 4-bit bitmasking over one continuous connected path—pure flat orange-tan `dirt_mask_00` inside, exact grass borders ONLY where touching grass, and flush dirt-to-cobblestone plaza joints.
+- **Seamless Water & Dock Walkability**: Removed interior pond shoreline/seam borders (`water_mask_00` pure seamless teal interior, foam strictly on dry-land edges), enforced water collision outside the wooden dock while overriding water blocking across `BridgeDeck` floor planks, added tiny 4 corner-post colliders on the bridge, and audited physics layers so zero stray invisible barriers exist on grass/dirt/paths.
+- **Grass-Only Vegetation Rule**: Enforced `TerrainRenderer.is_grass_tile_at()` on all tree and stump placements in `PrototypeWorld` (**142 / 142** tests passing, `61.1` avg FPS).
+
+---
+
 ## [0.6.0] - 2026-12-18
 
 ### Added

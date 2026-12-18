@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/prototype_world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/terrain_renderer.gd" id="2_terrain"]
@@ -6,9 +6,10 @@
 [ext_resource type="Script" path="res://scripts/world/depth_sorter.gd" id="4_sorter"]
 [ext_resource type="PackedScene" path="res://scenes/player/prototype_player.tscn" id="5_player"]
 [ext_resource type="Script" path="res://scripts/world/sort_diagnostics.gd" id="6_diag"]
-[ext_resource type="Script" path="res://scripts/world/ground_shadows.gd" id="7_shadows"]
-[ext_resource type="Script" path="res://scripts/world/water_surface.gd" id="8_water"]
-[ext_resource type="Script" path="res://scripts/world/bridge_deck.gd" id="9_bridge"]
+[ext_resource type="Script" path="res://scripts/world/water_surface.gd" id="7_water"]
+[ext_resource type="Script" path="res://scripts/world/bridge_deck.gd" id="8_bridge"]
+[ext_resource type="Script" path="res://scripts/environment/lighting.gd" id="9_lighting"]
+[ext_resource type="Script" path="res://scripts/environment/day_night.gd" id="10_daynight"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_shadows"]
 light_mode = 1
@@ -17,13 +18,20 @@ light_mode = 1
 script = ExtResource("1_world")
 
 [node name="WorldAmbientModulate" type="CanvasModulate" parent="."]
-color = Color(0.86, 0.87, 0.85, 1)
+color = Color(0.68, 0.74, 0.84, 1)
 
 [node name="SunLight" type="DirectionalLight2D" parent="."]
-rotation = -0.837758
-color = Color(1, 0.95, 0.84, 1)
-energy = 0.28
-height = 0.65
+rotation = -0.733038
+color = Color(1, 0.94, 0.82, 1)
+energy = 0.42
+range_item_cull_mask = 1
+height = 0.74
+
+[node name="WorldLighting" type="Node2D" parent="."]
+script = ExtResource("9_lighting")
+
+[node name="DayNightController" type="Node" parent="."]
+script = ExtResource("10_daynight")
 
 [node name="BackgroundLayer" type="Node2D" parent="."]
 
@@ -33,15 +41,14 @@ height = 0.65
 script = ExtResource("2_terrain")
 
 [node name="WaterSurface" type="Node2D" parent="GroundLayer"]
-script = ExtResource("8_water")
+script = ExtResource("7_water")
 
 [node name="BridgeDeck" type="Node2D" parent="GroundLayer"]
-script = ExtResource("9_bridge")
+script = ExtResource("8_bridge")
 
-[node name="GroundShadows" type="Node2D" parent="GroundLayer" node_paths=PackedStringArray("depth_sorter")]
+[node name="DynamicShadows" type="Node2D" parent="GroundLayer" groups=["dynamic_shadow_layer"]]
+light_mask = 2
 material = SubResource("CanvasItemMaterial_shadows")
-script = ExtResource("7_shadows")
-depth_sorter = NodePath("../../SortableEntities")
 
 [node name="DebugGrid" type="Node2D" parent="GroundLayer"]
 script = ExtResource("3_grid")

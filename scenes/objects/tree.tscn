@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/objects/prototype_object.gd" id="1_obj"]
 [ext_resource type="Texture2D" path="res://assets/environment/shadow_ellipse.png" id="2_shadow"]
 [ext_resource type="Shader" path="res://shaders/foliage_sway.gdshader" id="3_shader"]
 [ext_resource type="Texture2D" path="res://assets/vegetation/tree_medium.png" id="4_tex"]
+[ext_resource type="PackedScene" path="res://scenes/environment/shadow_caster.tscn" id="5_shadow"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_foliage"]
 shader = ExtResource("3_shader")
@@ -30,3 +31,5 @@ centered = false
 offset = Vector2(-34, -88)
 
 [node name="GroundAnchor" type="Marker2D" parent="."]
+
+[node name="ShadowCaster" parent="." instance=ExtResource("5_shadow")]

@@ -13,20 +13,22 @@ Main (Node, GameManager)                       [scenes/main/main.tscn]
 ├── PrototypeWorld (Node2D, PrototypeWorld)    [scenes/world/prototype_world.tscn]
 │   ├── WorldAmbientModulate (CanvasModulate)
 │   ├── SunLight (DirectionalLight2D)
+│   ├── WorldLighting (Node2D, WorldLighting)
+│   ├── DayNightController (Node, DayNightController)
 │   ├── BackgroundLayer (Node2D)
 │   ├── GroundLayer (Node2D)
 │   │   ├── TerrainRenderer (Node2D, TerrainRenderer)
 │   │   ├── WaterSurface (Node2D, WaterSurface)
 │   │   ├── BridgeDeck (Node2D, BridgeDeck)
-│   │   ├── GroundShadows (Node2D, GroundShadows)
+│   │   ├── DynamicShadows (Node2D, dynamic_shadow_layer)
 │   │   └── DebugGrid (Node2D, DebugGrid)
 │   ├── SortableEntities (Node2D, DepthSorter)
-│   │   ├── PrototypePlayer (Node2D, PrototypePlayer) [scenes/player/prototype_player.tscn]
-│   │   ├── CrystalShrine (Node2D, LandmarkLight)     [scenes/objects/shrine.tscn]
-│   │   ├── Campfire (Node2D, LandmarkLight)          [scenes/objects/campfire.tscn]
-│   │   ├── LanternPost instances (LandmarkLight)     [scenes/objects/lantern.tscn]
-│   │   ├── Tree/Vegetation instances (PrototypeObject) [scenes/objects/tree.tscn]
-│   │   └── Rock & Prop instances (PrototypeObject)   [scenes/objects/rock.tscn]
+│   │   ├── PrototypePlayer (Node2D + ShadowCaster)  [scenes/player/prototype_player.tscn]
+│   │   ├── StoneShrine (Node2D, LandmarkLight + ShadowCaster) [scenes/objects/shrine.tscn]
+│   │   ├── Campfire instances (LandmarkLight + ShadowCaster)  [scenes/objects/campfire.tscn]
+│   │   ├── LanternPost instances (LandmarkLight + ShadowCaster) [scenes/objects/lantern.tscn]
+│   │   ├── Tree instances (PrototypeObject + ShadowCaster) [scenes/objects/tree.tscn]
+│   │   └── Rock & Prop instances (PrototypeObject + ShadowCaster) [scenes/objects/rock.tscn]
 │   └── ForegroundLayer (Node2D)
 │       └── SortDiagnostics (Node2D, SortDiagnostics)
 ├── CameraController (Camera2D, CameraController)

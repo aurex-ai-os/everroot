@@ -2,36 +2,53 @@ class_name IslandLayout
 extends RefCounted
 ## Shared organic floating island layout definition.
 ##
-## Replaces a plain square grid with an irregular carved island featuring stepped coves,
-## headlands, winding dirt trails, and a central stone plaza for the Crystal Shrine.
+## Defines the stepped cove island silhouette, wide connected dirt roads,
+## SW pond footprint, walkable wooden bridge deck, and coastline collision sliding.
 
 const SCAN_MIN: Vector2i = Vector2i(-11, -11)
 const SCAN_MAX: Vector2i = Vector2i(11, 11)
 
-const BRIDGE_CENTER: Vector2 = Vector2(-1.5, 5.0)
-const BRIDGE_MIN: Vector2 = Vector2(-1.95, 3.85)
-const BRIDGE_MAX: Vector2 = Vector2(-1.05, 6.15)
-const BRIDGE_WALK_X_MIN: float = -1.86
-const BRIDGE_WALK_X_MAX: float = -1.14
-const BRIDGE_RAIL_Y_MIN: float = 4.02
-const BRIDGE_RAIL_Y_MAX: float = 5.98
-
+## Continuous wide connected trails radiating cleanly from the central plaza
 const MAIN_PATH_POINTS: Array[Vector2] = [
-	Vector2(-5.4, -2.5),
-	Vector2(-3.4, -1.4),
-	Vector2(-1.4, -0.4),
-	Vector2(0.4, 0.4),
-	Vector2(1.4, 2.2),
-	Vector2(2.6, 4.4),
-	Vector2(3.2, 6.8),
+	Vector2(-4.5, -2.5),
+	Vector2(-2.5, -1.5),
+	Vector2(-0.5, -0.5),
+	Vector2(0.5, 0.5),
+	Vector2(1.5, 2.5),
+	Vector2(2.5, 4.5),
+	Vector2(2.5, 6.5),
 ]
 
 const SPUR_PATH_POINTS: Array[Vector2] = [
-	Vector2(0.4, 0.4),
-	Vector2(3.2, 0.2),
-	Vector2(5.8, 0.5),
-	Vector2(8.0, 0.8),
+	Vector2(0.5, 0.5),
+	Vector2(3.5, 0.5),
+	Vector2(5.5, 0.5),
+	Vector2(7.5, 0.5),
 ]
+
+const DOCK_PATH_POINTS: Array[Vector2] = [
+	Vector2(-0.5, 1.5),
+	Vector2(-1.5, 2.5),
+	Vector2(-1.5, 3.5),
+]
+
+const POND_CENTER: Vector2 = Vector2(-3.2, 4.4)
+const BRIDGE_CENTER: Vector2 = Vector2(-1.5, 5.0)
+const BRIDGE_MIN: Vector2 = Vector2(-1.95, 3.85)
+const BRIDGE_MAX: Vector2 = Vector2(-1.05, 6.15)
+const BRIDGE_WALK_X_MIN: float = -1.84
+const BRIDGE_WALK_X_MAX: float = -1.16
+const BRIDGE_RAIL_Y_MIN: float = 4.02
+const BRIDGE_RAIL_Y_MAX: float = 5.98
+
+## Four small corner post colliders on the wooden dock (floor planks stay completely passable)
+const BRIDGE_POST_COLLIDERS: Array[Vector2] = [
+	Vector2(-1.88, 4.06),
+	Vector2(-1.12, 4.06),
+	Vector2(-1.88, 5.94),
+	Vector2(-1.12, 5.94),
+]
+const BRIDGE_POST_RADIUS: float = 0.08
 
 
 ## Returns true when tile (x, y) belongs to the organic carved island silhouette.
@@ -55,16 +72,19 @@ static func is_walkable_point(grid_pos: Vector2) -> bool:
 	var ty: int = floori(grid_pos.y)
 	if not is_island_tile(Vector2i(tx, ty)):
 		return false
-	# Keep a small 0.25-tile inset margin away from open cliff edges
+	# Bridge deck explicitly overrides shoreline/edge insets across its entire span
+	if is_on_bridge(grid_pos):
+		return true
+	# Keep a small 0.20-tile inset margin away from open cliff edges
 	var frac_x: float = grid_pos.x - float(tx)
 	var frac_y: float = grid_pos.y - float(ty)
-	if frac_x < 0.25 and not is_island_tile(Vector2i(tx - 1, ty)):
+	if frac_x < 0.20 and not is_island_tile(Vector2i(tx - 1, ty)):
 		return false
-	if frac_x > 0.75 and not is_island_tile(Vector2i(tx + 1, ty)):
+	if frac_x > 0.80 and not is_island_tile(Vector2i(tx + 1, ty)):
 		return false
-	if frac_y < 0.25 and not is_island_tile(Vector2i(tx, ty - 1)):
+	if frac_y < 0.20 and not is_island_tile(Vector2i(tx, ty - 1)):
 		return false
-	if frac_y > 0.75 and not is_island_tile(Vector2i(tx, ty + 1)):
+	if frac_y > 0.80 and not is_island_tile(Vector2i(tx, ty + 1)):
 		return false
 	return true
 
@@ -99,7 +119,6 @@ static func resolve_bridge_rails(target: Vector2, previous: Vector2) -> Vector2:
 	var min_x_seg: float = minf(previous.x, target.x)
 	var max_x_seg: float = maxf(previous.x, target.x)
 	if max_x_seg >= BRIDGE_MIN.x and min_x_seg <= BRIDGE_MAX.x:
-		# Prevent walking sideways through the wooden bridge side beams from the water
 		if previous.x < BRIDGE_MIN.x:
 			return Vector2(minf(target.x, BRIDGE_MIN.x - 0.02), target.y)
 		if previous.x > BRIDGE_MAX.x:

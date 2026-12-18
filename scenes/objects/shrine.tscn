@@ -1,20 +1,27 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/objects/landmark_light.gd" id="1_lm"]
-[ext_resource type="Texture2D" path="res://assets/environment/crystal_shrine.png" id="2_diff"]
-[ext_resource type="Texture2D" path="res://assets/environment/crystal_shrine_n.png" id="3_norm"]
+[ext_resource type="Texture2D" path="res://assets/environment/stone_shrine.png" id="2_diff"]
+[ext_resource type="Texture2D" path="res://assets/environment/stone_shrine_n.png" id="3_norm"]
+[ext_resource type="Shader" path="res://shaders/entity_lit.gdshader" id="4_lit"]
+[ext_resource type="PackedScene" path="res://scenes/environment/shadow_caster.tscn" id="5_shadow"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shrine_lit"]
+shader = ExtResource("4_lit")
+shader_parameter/outline_warm_tint = Color(0.22, 0.15, 0.10, 1)
+shader_parameter/outline_softness = 0.25
 
 [sub_resource type="CanvasTexture" id="CanvasTexture_shrine"]
 diffuse_texture = ExtResource("2_diff")
 normal_texture = ExtResource("3_norm")
 texture_filter = 2
 
-[sub_resource type="Gradient" id="Gradient_cyan"]
+[sub_resource type="Gradient" id="Gradient_amber"]
 offsets = PackedFloat32Array(0, 0.42, 1)
 colors = PackedColorArray(1, 1, 1, 1, 0.35, 0.35, 0.35, 1, 0, 0, 0, 0)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_cyan"]
-gradient = SubResource("Gradient_cyan")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_amber"]
+gradient = SubResource("Gradient_amber")
 width = 128
 height = 128
 fill = 1
@@ -25,35 +32,43 @@ fill_to = Vector2(1, 0.5)
 blend_mode = 1
 light_mode = 1
 
-[node name="CrystalShrine" type="Node2D"]
+[node name="StoneShrine" type="Node2D"]
 script = ExtResource("1_lm")
-diffuse_path = "res://assets/environment/crystal_shrine.png"
-normal_path = "res://assets/environment/crystal_shrine_n.png"
-sprite_offset = Vector2(-28, -70)
-shadow_scale = Vector2(1.05, 0.82)
+diffuse_path = "res://assets/environment/stone_shrine.png"
+normal_path = "res://assets/environment/stone_shrine_n.png"
+sprite_offset = Vector2(-26.0, -70.0)
+shadow_scale = Vector2(1.0, 0.8)
 shadow_offset = Vector2(7, 4)
-base_light_energy = 1.25
-pulse_amplitude = 0.1
-pulse_speed = 2.2
+base_light_energy = 1.2
+pulse_amplitude = 0.08
+pulse_speed = 2.0
+collision_radius_grid = 0.28
+light_local_pos = Vector2(0, -34)
 
 [node name="VisualSprite" type="Sprite2D" parent="."]
+material = SubResource("ShaderMaterial_shrine_lit")
 texture = SubResource("CanvasTexture_shrine")
 centered = false
-offset = Vector2(-28, -70)
+scale = Vector2(0.333333, 0.333333)
+offset = Vector2(-78.0, -210.0)
 
 [node name="EmissiveHalo" type="Sprite2D" parent="."]
-modulate = Color(0.28, 0.92, 1, 0.24)
+light_mask = 4
+modulate = Color(1, 0.72, 0.32, 0.24)
 material = SubResource("CanvasItemMaterial_halo")
 position = Vector2(0, -34)
-scale = Vector2(0.85, 0.7)
-texture = SubResource("GradientTexture2D_cyan")
+scale = Vector2(0.82, 0.66)
+texture = SubResource("GradientTexture2D_amber")
 
 [node name="GlowLight" type="PointLight2D" parent="."]
 position = Vector2(0, -34)
-color = Color(0.3, 0.9, 1, 1)
-energy = 1.25
-texture = SubResource("GradientTexture2D_cyan")
+color = Color(1, 0.76, 0.38, 1)
+energy = 1.2
+range_item_cull_mask = 1
+texture = SubResource("GradientTexture2D_amber")
 texture_scale = 3.2
 height = 0.28
 
 [node name="GroundAnchor" type="Marker2D" parent="."]
+
+[node name="ShadowCaster" parent="." instance=ExtResource("5_shadow")]
