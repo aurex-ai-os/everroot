@@ -141,4 +141,4 @@ Note on test environment: The installed engine on this workstation is `Godot 4.8
   - `TestPhase1Systems`: **77 / 77 Passed** (including solid trunk/rock/shrine/prop collision & water wading drag tests)
   - Total: **123 / 123 Passed**, 0 failures.
 - **Live OpenGL Verification (`DISPLAY=:1`, NVIDIA RTX 3050)**:
-  - Zero shader compilation or runtime errors, `74` rendered frames in `1.21s` (`61.1` FPS under VSync), smooth foliage/terrain edges at `1280x720`, and verified animated concentric wading ripples in the SW cove pond.
+  - Zero shader compilation or runtime errors, `74` rendered frames in `1.21s` (`61.0` FPS under VSync), smooth native `192x192` painted terrain cubes, smooth rocks/shrine/lanterns/player/decals at `1280x720`, and verified animated concentric wading ripples in the SW cove pond.

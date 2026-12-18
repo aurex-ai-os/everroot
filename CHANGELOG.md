@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.4.1] - 2026-12-18
+
+### Changed
+- **Native Supersampled HD Textures Across All Blocks, Decals, Props & Player**:
+  - Repainted all 20 isometric terrain cube tiles (`grass_*`, `dirt_*`, `stone_*`, `sand_shore`, `water_river` + `*_n.png`) at `384x384` supersampled (`2x` SSAA -> `192x192`) resolution featuring smooth scalloped grass overhang lips, layered painterly clay-loam cliffs, rounded flagstones/cobblestones, and smooth dirt-to-grass curves with zero pixel-block stair-steps.
+  - Repainted all 10 ground micro-detail decals (`decal_*`), rocks (`rock_small`, `rock_large`), landmarks (`crystal_shrine`, `lantern_post`, `campfire_hearth`), `wooden_crate`, smooth-contoured `bare_bear` / `ancient_ruin`, and all 8 frames of `player_sheet.png` natively in smooth HD (`768x132` spritesheet) with matching `*_n.png` normal maps.
+
+---
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
