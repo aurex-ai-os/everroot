@@ -44,8 +44,8 @@ Everroot combines smooth hand-painted `3x` HD diorama artwork with `canvas_items
   - Seamless world-space flowing caustic waves, sunlit normal reflections, shoreline foam, hydrodynamic speed drag, buoyant vertical bobbing, and expanding concentric player splash wakes.
 - **Physical Solid World Collision (`PrototypeObject`, `LandmarkLight`, `PrototypePlayer`)**
   - Every tree trunk, bush, stump, log, rock, landmark, crate, wildlife bear, and ruin carries a physical `StaticBody2D` / `CollisionShape2D` ground collider (`world_colliders`) with multi-pass sliding collision at ground level while allowing natural behind-canopy sorting.
-- **Smooth HD Non-Pixelated Rendering Pipeline**
-  - `canvas_items` native display rasterization with `Linear` texture filtering, `3x` smooth-edge painted vegetation, terrain cubes (`192x192`), props, and smooth bilinear shaders (`foliage_sway.gdshader`, `entity_lit.gdshader`, `terrain_cube_oklab.gdshader`, `isonomicon_oklab.gdshader`, `warm_atmosphere.gdshader`).
+- **Smooth HD Non-Pixelated Rendering & Wind Sway Pipeline**
+  - `canvas_items` native display rasterization with `Linear` texture filtering, `3x` smooth-edge painted vegetation, terrain cubes (`192x192`), props, and smooth bilinear shaders (`tree_wind.gdshader` synced across foliage & ground shadows, `entity_lit.gdshader`, `terrain_cube_oklab.gdshader`, `isonomicon_oklab.gdshader`, `warm_atmosphere.gdshader`).
 - **Live Debug HUD & Visual Diagnostics**
   - Fixed-screen `CanvasLayer` telemetry panel (`FPS`, facing, world coordinates, grid coordinates, tile index, camera zoom, sort rank/Y, grid & sort diagnostic states).
 

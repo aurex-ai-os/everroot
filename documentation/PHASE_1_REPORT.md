@@ -142,3 +142,20 @@ Note on test environment: The installed engine on this workstation is `Godot 4.8
   - Total: **123 / 123 Passed**, 0 failures.
 - **Live OpenGL Verification (`DISPLAY=:1`, NVIDIA RTX 3050)**:
   - Zero shader compilation or runtime errors, `74` rendered frames in `1.21s` (`61.1` FPS under VSync). Verified 4-bit dirt path & seamless water autotiling, solid non-dock water blocking with unobstructed plank-floor walkability on `BridgeDeck`, grass-only tree/stump spawning, warm Stone & Amber Lantern Shrine (`stone_shrine.png`), `WorldLighting` + `DayNightController` (`F4` sun preset/orbit cycling), and sprite-copy `ShadowCaster` silhouettes across all entities (**142 / 142** tests passing).
+
+---
+
+## 10. Dock Reposition, Base-Locked Shadows, Player Sync & Tree Wind Sway (`v0.7.1`)
+
+### Changes Implemented
+- **Shoreline-to-Water Dock Placement**: Moved `BridgeDeck` / `IslandLayout.BRIDGE_CENTER` to `(-2.5, 4.0)` (`y in [2.85, 5.15]`), connecting dirt bank `(-3, 2)` flush across pond water tiles `(-3, 3)` and `(-3, 4)` with clear small pine entrance spacing (`scripts/world/island_layout.gd`, `scripts/world/bridge_deck.gd`, `scripts/world/prototype_world.gd`).
+- **Base-Locked Shadow Anchors & Player Sync (`scripts/environment/shadow_caster.gd`)**: Guarded `_initialize_shadow()` against duplicate sprite spawning when `sync_now()` runs prior to deferred init, added `process_priority = 10`, synced `global_position`, `texture`, `frame`, `flip_h`, `hframes`, and `vframes` unconditionally every frame, and calibrated base contact pixel offsets on player boots, pine trunks, stumps, shrine, lanterns, campfires, crates, and signposts.
+- **Synced Foliage & Shadow Wind Sway (`shaders/tree_wind.gdshader`)**: Created `shaders/tree_wind.gdshader` with ground-locked `UV.y` root pivot (`sway_speed`, `sway_strength`, world-position-derived `phase_offset`) applied cleanly to trees/foliage and mirrored onto their matching `ShadowCaster` silhouettes (`is_shadow = true`).
+
+### Latest Verification Results (`v0.7.1`)
+- **Automated Test Suite** (`godot --headless --path /home/hell/everroot --script tests/run_tests.gd`):
+  - `TestIsoCoordinates`: **46 / 46 Passed**
+  - `TestPhase1Systems`: **103 / 103 Passed**
+  - Total: **149 / 149 Passed**, 0 failures.
+- **Live OpenGL Verification (`DISPLAY=:1`, NVIDIA RTX 3050)**:
+  - `90` rendered frames in `1.497s` (**60.1 avg FPS**), zero script/shader errors, `33/33` active `ShadowCaster` sprites (zero orphaned duplicates), `0.0 px` player shadow anchor drift, dock walkability verified at `(-2.5, 5.0)` above water with dry feet, and staggered per-tree wind + shadow sway verified live.

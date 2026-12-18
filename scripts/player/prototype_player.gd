@@ -8,7 +8,7 @@ extends Node2D
 
 const DIRECTION_NAMES: PackedStringArray = ["S", "SW", "W", "NW", "N", "NE", "E", "SE"]
 const HD_ASSET_SCALE: float = 3.0
-const BASE_SPRITE_OFFSET_Y: float = -120.0
+const BASE_SPRITE_OFFSET_Y: float = -123.0
 
 @export var walk_speed: float = 3.2
 @export var run_speed: float = 5.6

@@ -27,24 +27,24 @@ const VEGETATION_SPECS: Dictionary = {
 	},
 	"pine_autumn": {
 		"path": "res://assets/vegetation/pine_autumn.png",
-		"offset": Vector2(-29.5, -114.0),
+		"offset": Vector2(-29.33, -114.67),
 		"shadow_scale": Vector2(1.12, 0.96),
 		"shadow_pos": Vector2(6.5, 3.8),
-		"sway": 0.9,
+		"sway": 1.0,
 	},
 	"pine_olive": {
 		"path": "res://assets/vegetation/pine_olive.png",
-		"offset": Vector2(-30.4, -96.3),
+		"offset": Vector2(-30.67, -97.0),
 		"shadow_scale": Vector2(0.96, 0.84),
 		"shadow_pos": Vector2(5.5, 3.2),
-		"sway": 0.9,
+		"sway": 0.95,
 	},
 	"pine_sapling": {
 		"path": "res://assets/vegetation/pine_sapling.png",
-		"offset": Vector2(-20.4, -64.3),
+		"offset": Vector2(-20.5, -65.33),
 		"shadow_scale": Vector2(0.68, 0.58),
 		"shadow_pos": Vector2(4.0, 2.4),
-		"sway": 0.8,
+		"sway": 0.85,
 	},
 	"oak_medium": {
 		"path": "res://assets/vegetation/oak_medium.png",
@@ -104,7 +104,7 @@ const VEGETATION_SPECS: Dictionary = {
 	},
 	"hollow_stump": {
 		"path": "res://assets/vegetation/hollow_stump.png",
-		"offset": Vector2(-33.5, -48.0),
+		"offset": Vector2(-33.83, -52.0),
 		"shadow_scale": Vector2(0.94, 0.80),
 		"shadow_pos": Vector2(4.0, 2.5),
 		"sway": 0.0,
@@ -172,7 +172,7 @@ const TREE_COLLISION_RADII: Dictionary = {
 const PROP_SPECS: Dictionary = {
 	"bare_bear": {
 		"path": "res://assets/environment/bare_bear.png",
-		"offset": Vector2(-15.0, -26.0),
+		"offset": Vector2(-13.0, -28.0),
 		"shadow_scale": Vector2(0.86, 0.68),
 		"shadow_pos": Vector2(5.0, 2.5),
 		"radius": 0.20,
@@ -186,14 +186,14 @@ const PROP_SPECS: Dictionary = {
 	},
 	"wooden_crate": {
 		"path": "res://assets/environment/wooden_crate.png",
-		"offset": Vector2(-10.0, -14.0),
+		"offset": Vector2(-10.0, -16.67),
 		"shadow_scale": Vector2(0.56, 0.44),
 		"shadow_pos": Vector2(3.5, 2.0),
 		"radius": 0.14,
 	},
 	"wooden_sign": {
 		"path": "res://assets/environment/wooden_sign.png",
-		"offset": Vector2(-14.0, -34.0),
+		"offset": Vector2(-13.33, -36.5),
 		"shadow_scale": Vector2(0.45, 0.36),
 		"shadow_pos": Vector2(3.5, 2.0),
 		"radius": 0.10,
@@ -223,6 +223,8 @@ const PROP_SPECS: Dictionary = {
 @export var flip_horizontal: bool = false
 @export var tint_variation: Color = Color.WHITE
 @export var wind_phase: float = 0.0
+@export var sway_speed: float = 1.65
+@export var sway_strength: float = 6.0
 @export var collision_radius_grid: float = 0.24
 
 var _footprint_body: StaticBody2D
@@ -308,8 +310,11 @@ func _apply_visual_variant() -> void:
 
 		if _sprite.material is ShaderMaterial:
 			var mat := _sprite.material.duplicate() as ShaderMaterial
-			mat.set_shader_parameter("phase_offset", wind_phase)
-			mat.set_shader_parameter("sway_pixels", float(spec["sway"]))
+			var derived_phase: float = fmod(absf(position.x * 0.037 + position.y * 0.061) + wind_phase, TAU)
+			mat.set_shader_parameter("phase_offset", derived_phase)
+			mat.set_shader_parameter("sway_speed", sway_speed)
+			mat.set_shader_parameter("sway_strength", sway_strength * float(spec["sway"]))
+			mat.set_shader_parameter("is_shadow", false)
 			_sprite.material = mat
 	elif category == Category.PROP:
 		var prop_id: String = vegetation_id if PROP_SPECS.has(vegetation_id) else "wooden_crate"

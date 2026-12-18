@@ -8,6 +8,7 @@ extends Node
 ## from WorldLighting's global sun direction vector with ground-contact foot pivot pinning.
 
 const SHADOW_SILHOUETTE_SHADER: Shader = preload("res://shaders/shadow_silhouette.gdshader")
+const TREE_WIND_SHADER: Shader = preload("res://shaders/tree_wind.gdshader")
 
 @export var source_sprite_path: NodePath = NodePath("../VisualSprite")
 @export var anchor_path: NodePath = NodePath("../GroundAnchor")
@@ -20,12 +21,11 @@ var _shadow_sprite: Sprite2D
 var _shadow_material: ShaderMaterial
 var _shadow_layer: Node2D
 var _lighting: WorldLighting
-var _last_tex: Texture2D
-var _last_frame: int = -1
-var _last_flip_h: bool = false
+var _uses_wind_shader: bool = false
 
 
 func _ready() -> void:
+	process_priority = 10
 	call_deferred("_initialize_shadow")
 
 
@@ -37,6 +37,8 @@ func _exit_tree() -> void:
 
 func _initialize_shadow() -> void:
 	if not enabled or not is_inside_tree():
+		return
+	if _shadow_sprite != null and is_instance_valid(_shadow_sprite):
 		return
 	var parent := get_parent()
 	if parent == null:
@@ -62,9 +64,8 @@ func _initialize_shadow() -> void:
 	_shadow_sprite = Sprite2D.new()
 	_shadow_sprite.name = "%s_Shadow" % parent.name
 	_shadow_sprite.light_mask = 2
-	_shadow_material = ShaderMaterial.new()
-	_shadow_material.shader = SHADOW_SILHOUETTE_SHADER
-	_shadow_sprite.material = _shadow_material
+	_shadow_sprite.centered = false
+	_ensure_shadow_shader_matched()
 	_shadow_layer.add_child(_shadow_sprite)
 
 	_sync_sprite_copy()
@@ -101,13 +102,9 @@ func _sync_sprite_copy() -> void:
 		return
 
 	_shadow_sprite.visible = get_parent() is CanvasItem and (get_parent() as CanvasItem).visible and _source_sprite.visible
-	if src_tex != _last_tex:
-		_last_tex = src_tex
-		# Extract diffuse texture cleanly when parent uses a CanvasTexture
-		if src_tex is CanvasTexture:
-			_shadow_sprite.texture = (src_tex as CanvasTexture).diffuse_texture
-		else:
-			_shadow_sprite.texture = src_tex
+	var resolved_tex: Texture2D = (src_tex as CanvasTexture).diffuse_texture if src_tex is CanvasTexture else src_tex
+	if _shadow_sprite.texture != resolved_tex:
+		_shadow_sprite.texture = resolved_tex
 
 	_shadow_sprite.centered = _source_sprite.centered
 	_shadow_sprite.offset = _source_sprite.offset
@@ -115,13 +112,10 @@ func _sync_sprite_copy() -> void:
 	_shadow_sprite.vframes = _source_sprite.vframes
 	_shadow_sprite.region_enabled = _source_sprite.region_enabled
 	_shadow_sprite.region_rect = _source_sprite.region_rect
-
-	if _last_frame != _source_sprite.frame:
-		_last_frame = _source_sprite.frame
-		_shadow_sprite.frame = _last_frame
-	if _last_flip_h != _source_sprite.flip_h:
-		_last_flip_h = _source_sprite.flip_h
-		_shadow_sprite.flip_h = _last_flip_h
+	_shadow_sprite.frame = _source_sprite.frame
+	_shadow_sprite.flip_h = _source_sprite.flip_h
+	_ensure_shadow_shader_matched()
+	_sync_wind_uniforms()
 
 
 func _update_shadow_transform() -> void:
@@ -130,7 +124,6 @@ func _update_shadow_transform() -> void:
 
 	var parent_node := get_parent() as Node2D
 	var anchor_world: Vector2 = _anchor.global_position if _anchor != null else parent_node.global_position
-	var local_origin: Vector2 = _shadow_layer.to_local(anchor_world)
 
 	var cast_vec := Vector2(0.55, 0.36)
 	var tint := Color(0.05, 0.08, 0.14, 0.38)
@@ -144,11 +137,39 @@ func _update_shadow_transform() -> void:
 	if _shadow_material != null:
 		_shadow_material.set_shader_parameter("shadow_color", tint)
 
-	# 2D affine skew + vertical squash transform pivoted strictly at foot anchor (0, 0)
+	# 2D affine skew + vertical squash transform pinned strictly to the ground-contact foot anchor
 	var s: Vector2 = _source_sprite.scale
 	var x_axis := Vector2(s.x, 0.0)
 	var y_axis := Vector2(-cast_vec.x * s.y, -cast_vec.y * s.y)
-	_shadow_sprite.transform = Transform2D(x_axis, y_axis, local_origin)
+	_shadow_sprite.transform = Transform2D(x_axis, y_axis, Vector2.ZERO)
+	_shadow_sprite.global_position = anchor_world
+
+
+func _ensure_shadow_shader_matched() -> void:
+	if _source_sprite == null or _shadow_sprite == null:
+		return
+	var src_mat := _source_sprite.material as ShaderMaterial
+	var wants_wind: bool = src_mat != null and src_mat.shader == TREE_WIND_SHADER
+	if _shadow_material == null or wants_wind != _uses_wind_shader:
+		_uses_wind_shader = wants_wind
+		_shadow_material = ShaderMaterial.new()
+		_shadow_material.shader = TREE_WIND_SHADER if _uses_wind_shader else SHADOW_SILHOUETTE_SHADER
+		if _uses_wind_shader:
+			_shadow_material.set_shader_parameter("is_shadow", true)
+	if _shadow_sprite.material != _shadow_material:
+		_shadow_sprite.material = _shadow_material
+
+
+func _sync_wind_uniforms() -> void:
+	if not _uses_wind_shader or _shadow_material == null or _source_sprite == null:
+		return
+	var src_mat := _source_sprite.material as ShaderMaterial
+	if src_mat == null:
+		return
+	_shadow_material.set_shader_parameter("is_shadow", true)
+	_shadow_material.set_shader_parameter("sway_speed", src_mat.get_shader_parameter("sway_speed"))
+	_shadow_material.set_shader_parameter("sway_strength", src_mat.get_shader_parameter("sway_strength"))
+	_shadow_material.set_shader_parameter("phase_offset", src_mat.get_shader_parameter("phase_offset"))
 
 
 func _compute_local_point_light_fade(world_pt: Vector2) -> float:

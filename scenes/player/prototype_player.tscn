@@ -31,7 +31,7 @@ material = SubResource("ShaderMaterial_player_lit")
 texture = SubResource("CanvasTexture_player")
 centered = false
 scale = Vector2(0.333333, 0.333333)
-offset = Vector2(-48, -120)
+offset = Vector2(-48, -123)
 hframes = 8
 
 [node name="GroundAnchor" type="Marker2D" parent="."]

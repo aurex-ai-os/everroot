@@ -215,13 +215,37 @@ func _test_organic_island_landmarks_and_lighting(
 		_assert_true(morning_y_axis.distance_to(sunset_y_axis) > 0.05, "sun angle change rotates/stretches ShadowCaster dynamically")
 		lighting.apply_preset(WorldLighting.SunPreset.MORNING)
 
+		# Verify player shadow stays locked to foot anchor and syncs facing frames
+		player.set_grid_position(Vector2(0.5, 1.5))
+		player.apply_movement(Vector2(1.0, 0.0), false, 0.06)
+		var player_anchor := player.get_node("GroundAnchor") as Marker2D
+		var p_shadow := player_caster.get_shadow_sprite()
+		_assert_true(p_shadow.global_position.distance_to(player_anchor.global_position) < 0.05, "player shadow stays pinned to GroundAnchor on movement")
+		_assert_true(p_shadow.frame == player_sprite.frame and p_shadow.hframes == player_sprite.hframes, "player shadow syncs directional animation frame and hframes")
+
 	# Verify every single tree & stump sits strictly on GRASS (never cobblestone, dirt, water, or dock)
 	var tree_count: int = 0
+	var wind_phases: Array[float] = []
+	var saw_wind_shadow := false
 	for child in sorter.get_children():
 		if child is PrototypeObject and (child as PrototypeObject).category == PrototypeObject.Category.TREE:
 			tree_count += 1
-			_assert_true(terrain.is_grass_tile_at((child as PrototypeObject).grid_position), "tree/stump spawns strictly on grass")
+			var tree_obj := child as PrototypeObject
+			_assert_true(terrain.is_grass_tile_at(tree_obj.grid_position), "tree/stump spawns strictly on grass")
+			var t_vis := tree_obj.get_node_or_null("VisualSprite") as Sprite2D
+			if t_vis != null and t_vis.material is ShaderMaterial:
+				var t_mat := t_vis.material as ShaderMaterial
+				if t_mat.shader != null and t_mat.shader.resource_path.ends_with("tree_wind.gdshader"):
+					wind_phases.append(float(t_mat.get_shader_parameter("phase_offset")))
+			var t_caster := tree_obj.get_node_or_null("ShadowCaster") as ShadowCaster
+			if t_caster != null and t_caster.get_shadow_sprite() != null:
+				var s_mat := t_caster.get_shadow_sprite().material as ShaderMaterial
+				if s_mat != null and s_mat.shader != null and s_mat.shader.resource_path.ends_with("tree_wind.gdshader"):
+					if bool(s_mat.get_shader_parameter("is_shadow")):
+						saw_wind_shadow = true
 	_assert_true(tree_count >= 12, "grass-only pine trees and stumps populated")
+	_assert_true(wind_phases.size() >= 12, "trees use tree_wind.gdshader with phase_offset")
+	_assert_true(saw_wind_shadow, "tree ShadowCasters sync matching tree_wind.gdshader shadow pass")
 
 
 func _test_solid_object_collisions(player: PrototypePlayer, sorter: DepthSorter) -> void:
@@ -273,15 +297,16 @@ func _test_water_physics_and_animation(world: PrototypeWorld, player: PrototypeP
 	# Verify walking straight ON TOP of the wooden bridge deck overrides water collision completely
 	var bridge_deck := world.get_node_or_null("GroundLayer/BridgeDeck") as BridgeDeck
 	_assert_true(bridge_deck != null, "walkable BridgeDeck present on GroundLayer")
+	_assert_true(terrain.is_water_at_grid(IslandLayout.BRIDGE_CENTER), "wooden dock bridges across pond water tiles (not dry grass)")
 	player.set_grid_position(IslandLayout.BRIDGE_CENTER)
 	_assert_true(IslandLayout.is_on_bridge(player.grid_position) and not player.is_in_water, "standing on wooden bridge keeps feet dry above water")
 	_assert_true(not terrain.is_water_blocked_at_grid(IslandLayout.BRIDGE_CENTER), "wooden bridge overrides underlying water blocking")
 
-	# Walk lengthwise along the bridge planks without hitting invisible barriers
-	player.set_grid_position(Vector2(-1.5, 3.85))
-	for _i in range(18):
+	# Walk cleanly from the dirt shoreline bank onto the bridge planks without hitting invisible barriers
+	player.set_grid_position(Vector2(-2.5, 2.5))
+	for _i in range(22):
 		player.apply_movement(Vector2(-0.7, 0.7), false, 0.04)
-	_assert_true(player.grid_position.y > 5.0, "player walks freely across bridge floor planks")
+	_assert_true(player.grid_position.y > 4.2, "player walks cleanly from shoreline across dock planks over water")
 
 	# Attempt walking sideways off the bridge edge (+x/+y = screen SE down-right) -> blocked by side rail
 	player.set_grid_position(IslandLayout.BRIDGE_CENTER)

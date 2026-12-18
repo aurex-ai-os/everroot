@@ -6,6 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), upd
 
 ---
 
+## [0.7.1] - 2026-12-18
+
+### Added
+- **Ground-Locked Tree Wind Sway Shader (`shaders/tree_wind.gdshader`)**:
+  - Replaced legacy UV-clipped foliage shader with `shaders/tree_wind.gdshader` featuring `@export` & uniform `sway_speed`, `sway_strength`, and per-tree world-position-derived `phase_offset` (`scripts/objects/prototype_object.gd`, `scenes/objects/tree.tscn`).
+  - Anchors `UV.y` near `1.0` strictly at the ground (`0.0` movement at trunk bases) while bending upper canopies smoothly in natural staggered timings, and automatically drives matching `is_shadow = true` wind sway on each tree's `ShadowCaster` silhouette (`scripts/environment/shadow_caster.gd`).
+
+### Fixed
+- **Wooden Dock Shoreline Placement & Walkability**: Repositioned `BridgeDeck` & `IslandLayout.BRIDGE_CENTER` to `(-2.5, 4.0)` (spanning `y in [2.85, 5.15]` across pond water tiles `(-3, 3)` and `(-3, 4)` directly from the `(-2.5, 2.5)` dirt shoreline bank), disabled water collision across plank deck coverage while keeping rail containment & corner-post colliders outside the walkway, and shifted nearby small pine entrance trees (`(-1.5, 6.5)`) clear of the dock planks (`scripts/world/island_layout.gd`, `scripts/world/bridge_deck.gd`, `scripts/world/prototype_world.gd`).
+- **Base-Locked Shadow Anchors & Eliminated Orphaned/Desynced Player Shadow**:
+  - Prevented duplicate `_shadow_sprite` creation when `sync_now()` ran ahead of deferred `_initialize_shadow()` in `ShadowCaster`, eliminated stale spawn shadow clones, set `process_priority = 10` on `ShadowCaster`, and updated `_shadow_sprite.global_position` + `texture`, `frame`, `flip_h`, `hframes`, `vframes` every frame in `_process()`.
+  - Calibrated base-center contact offsets (`player_sheet`, `stone_shrine`, `lantern_post`, `lantern_branch`, `campfire_cauldron`, `wooden_sign`, `wooden_crate`, `bare_bear`, `pine_*`, `hollow_stump`) flush against `GroundAnchor` (**149 / 149** tests passing, `60.1` avg FPS).
+
 ## [0.7.0] - 2026-12-18
 
 ### Added

@@ -29,24 +29,24 @@ const SPUR_PATH_POINTS: Array[Vector2] = [
 const DOCK_PATH_POINTS: Array[Vector2] = [
 	Vector2(-0.5, 1.5),
 	Vector2(-1.5, 2.5),
-	Vector2(-1.5, 3.5),
+	Vector2(-2.5, 2.5),
 ]
 
 const POND_CENTER: Vector2 = Vector2(-3.2, 4.4)
-const BRIDGE_CENTER: Vector2 = Vector2(-1.5, 5.0)
-const BRIDGE_MIN: Vector2 = Vector2(-1.95, 3.85)
-const BRIDGE_MAX: Vector2 = Vector2(-1.05, 6.15)
-const BRIDGE_WALK_X_MIN: float = -1.84
-const BRIDGE_WALK_X_MAX: float = -1.16
-const BRIDGE_RAIL_Y_MIN: float = 4.02
-const BRIDGE_RAIL_Y_MAX: float = 5.98
+const BRIDGE_CENTER: Vector2 = Vector2(-2.5, 4.0)
+const BRIDGE_MIN: Vector2 = Vector2(-2.95, 2.85)
+const BRIDGE_MAX: Vector2 = Vector2(-2.05, 5.15)
+const BRIDGE_WALK_X_MIN: float = -2.84
+const BRIDGE_WALK_X_MAX: float = -2.16
+const BRIDGE_RAIL_Y_MIN: float = 3.02
+const BRIDGE_RAIL_Y_MAX: float = 4.98
 
 ## Four small corner post colliders on the wooden dock (floor planks stay completely passable)
 const BRIDGE_POST_COLLIDERS: Array[Vector2] = [
-	Vector2(-1.88, 4.06),
-	Vector2(-1.12, 4.06),
-	Vector2(-1.88, 5.94),
-	Vector2(-1.12, 5.94),
+	Vector2(-2.88, 3.06),
+	Vector2(-2.12, 3.06),
+	Vector2(-2.88, 4.94),
+	Vector2(-2.12, 4.94),
 ]
 const BRIDGE_POST_RADIUS: float = 0.08
 
